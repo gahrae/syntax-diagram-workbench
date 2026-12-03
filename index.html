@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Design, edit and test grammars as railroad diagrams. View them as EBNF, BNF or ABNF, see the syntax tree, and export a validator or a Peggy, ANTLR or tree-sitter grammar." />
+    <title>Syntax Diagram Workbench</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 16h6M24 16h6M8 16a5 5 0 0 0 5-5h6a5 5 0 0 0 5 5M8 16a5 5 0 0 1 5 5h6a5 5 0 0 1 5-5' fill='none' stroke='%232a5bd7' stroke-width='3'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header class="topbar">
+      <h1 class="brand">Syntax Diagram Workbench</h1>
+      <label class="grammar-picker">
+        <span class="sr-only">Grammar</span>
+        <select id="doc-select" title="Choose a grammar"></select>
+      </label>
+      <input id="doc-name" class="doc-name" aria-label="Grammar name" spellcheck="false" />
+      <div class="toolbar">
+        <button id="btn-new" title="Start a new, empty grammar">New</button>
+        <button id="btn-duplicate" title="Make a copy of this grammar">Duplicate</button>
+        <button id="btn-reset" title="Restore this example to its original state" hidden>Reset example</button>
+        <button id="btn-delete" title="Delete this grammar">Delete</button>
+        <span class="sep"></span>
+        <button id="btn-undo" title="Undo (Ctrl+Z in the editor)">Undo</button>
+        <button id="btn-redo" title="Redo">Redo</button>
+        <span class="sep"></span>
+        <button id="btn-import" title="Open a grammar file, or paste one in EBNF, ABNF, ISO EBNF, ANTLR or Peggy">Import</button>
+        <button id="btn-export" title="Save this grammar and its tests as a file">Export</button>
+        <button id="btn-share" title="Copy a link that contains this grammar">Share link</button>
+        <span class="sep"></span>
+        <button id="btn-help" title="How this works">Help</button>
+        <input id="file-input" type="file" accept=".ebnf,.txt,.json,.abnf,.g4,.peggy,.pegjs,.iso,.bnf" hidden />
+      </div>
+    </header>
+
+    <main class="workspace" id="workspace">
+      <section class="pane text-pane" aria-label="Grammar text">
+        <nav class="tabs" role="tablist" id="main-tabs" aria-label="Grammar or generate">
+          <button role="tab" id="tab-grammar" data-view="grammar" aria-selected="true" aria-controls="tab-body">Grammar</button>
+          <button role="tab" id="tab-generate" data-view="generate" aria-selected="false" aria-controls="tab-body">Generate <small>validator, parsers, diagrams</small></button>
+        </nav>
+        <div class="notation-bar" id="notation-bar">
+          <span class="nb-label" id="nb-label">Notation</span>
+          <div class="segmented" id="notation-picker" role="radiogroup" aria-labelledby="nb-label"></div>
+          <span class="grow"></span>
+          <button id="btn-compare" aria-pressed="false" title="Show a read-only notation next to the editor, side by side">Compare</button>
+        </div>
+        <p class="tab-note" id="tab-note"></p>
+        <div class="tab-body" id="tab-body">
+          <div id="ebnf-editor" class="editor-host"></div>
+          <div id="notation-view" class="notation-view" hidden>
+            <div class="view-actions">
+              <button id="btn-copy-notation">Copy</button>
+              <button id="btn-download-notation">Download</button>
+            </div>
+            <pre id="notation-text"></pre>
+          </div>
+          <div id="compare-view" class="compare-view" hidden>
+            <div class="compare-head">
+              <label>Side by side: <select id="compare-notation"></select></label>
+              <span class="muted">(read-only)</span>
+              <span class="grow"></span>
+              <button id="btn-close-compare" title="Hide the comparison" aria-label="Hide the comparison">✕</button>
+            </div>
+            <pre id="compare-text" tabindex="0"></pre>
+          </div>
+          <div id="generate-view" class="generate-view" hidden></div>
+        </div>
+        <div class="problems" id="problems" aria-live="polite"></div>
+      </section>
+
+      <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" tabindex="0" title="Drag to resize"></div>
+
+      <section class="pane diagram-pane" aria-label="Syntax diagrams">
+        <div class="diagram-head">
+          <label>Jump to <select id="rule-jump"></select></label>
+          <label class="zoom">Zoom <input id="zoom" type="range" min="50" max="150" value="100" /></label>
+          <button id="btn-coverage" aria-pressed="false" title="Mark the parts of the diagrams that no saved passing test uses">Coverage</button>
+          <button id="btn-map" title="See which rules use which (M)">Rule map</button>
+          <span class="legend">
+            <span class="lg terminal">terminal</span>
+            <span class="lg nonterminal">rule</span>
+            <span class="lg class">characters</span>
+          </span>
+        </div>
+        <div class="coverage-bar" id="coverage-bar" hidden></div>
+        <div class="inspector" id="inspector"></div>
+        <p class="sr-only" id="announce" aria-live="polite"></p>
+        <div class="diagrams" id="diagrams"></div>
+      </section>
+    </main>
+
+    <section class="tester" id="tester" aria-label="Test input">
+      <div class="tester-head">
+        <h2>Test</h2>
+        <label>Start rule <select id="start-rule"></select></label>
+        <span id="test-status" class="status" role="status"></span>
+        <label class="check" title="Highlight the parts of the diagrams this input uses, or where it went wrong"><input type="checkbox" id="chk-trace" /> Show on diagrams</label>
+        <span class="grow"></span>
+        <button id="btn-toggle-tester" aria-expanded="true">Hide</button>
+      </div>
+      <div class="tester-body">
+        <div class="cases">
+          <div class="cases-head">
+            <h3>Saved tests</h3>
+            <button id="btn-run-all" title="Run every saved test">Run all</button>
+          </div>
+          <ul id="case-list"></ul>
+          <div class="case-actions">
+            <button id="btn-save-case" title="Save the current input as a test">Save input as test</button>
+          </div>
+        </div>
+        <div class="input-col">
+          <div id="input-editor" class="editor-host"></div>
+        </div>
+        <div class="result-col">
+          <div id="result"></div>
+          <div class="tree-tabs" id="tree-tabs" role="tablist" hidden>
+            <button role="tab" data-tree="parse" aria-selected="true" title="Every rule the input matched">Parse tree</button>
+            <button role="tab" data-tree="syntax" aria-selected="false" title="The tree a parser would build, shaped by the language notes">Syntax tree</button>
+          </div>
+          <div id="tree" class="tree"></div>
+        </div>
+      </div>
+    </section>
+
+    <dialog id="help-dialog" class="help">
+      <form method="dialog"><button class="close" aria-label="Close">Close</button></form>
+      <div id="help-content"></div>
+    </dialog>
+
+    <dialog id="import-dialog" class="help import">
+      <form method="dialog"><button class="close" aria-label="Close">Close</button></form>
+      <h2>Import a grammar</h2>
+      <p class="muted">Open a file or paste a grammar. W3C EBNF and exported <code>.grammar.json</code> files open as they are.
+      ABNF, ISO EBNF, ANTLR 4 and Peggy grammars are converted to EBNF, and anything that can't be carried over is listed below.</p>
+      <div class="import-row">
+        <button id="btn-import-file">Choose a file...</button>
+        <label>Format <select id="import-format"></select></label>
+        <label>Name <input id="import-name" placeholder="Imported grammar" spellcheck="false" /></label>
+      </div>
+      <textarea id="import-text" rows="14" spellcheck="false" placeholder="Paste a grammar here"></textarea>
+      <div id="import-messages" class="import-messages" aria-live="polite"></div>
+      <div class="view-actions"><button id="btn-import-go" class="primary">Import</button></div>
+    </dialog>
+
+    <dialog id="map-dialog" class="help map">
+      <form method="dialog"><button class="close" aria-label="Close">Close</button></form>
+      <h2>Rule map</h2>
+      <div class="import-row">
+        <label>Rule <select id="map-rule"></select></label>
+        <button id="btn-map-back" title="Back to the previous rule">Back</button>
+        <button id="btn-map-show" title="Close the map and show this rule's diagram">Show diagram</button>
+      </div>
+      <p class="muted">Rules on the left use the rule in the middle; it uses the rules on the right. Click a rule to move to it.</p>
+      <div id="map-host" class="map-host"></div>
+    </dialog>
+
+    <dialog id="notes-dialog" class="help notes">
+      <form method="dialog"><button class="close" aria-label="Close">Close</button></form>
+      <div id="notes-body"></div>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" hidden></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,364 @@
+/*
+ * JavaScript (ECMAScript 2023, scripts and modules) as syntax diagrams.
+ *
+ * Not checked: operator precedence (the expression rule is flat to keep
+ * its diagram readable, so a few invalid mixes such as a + b = c are
+ * accepted), the pattern inside a regular expression, and rules that
+ * depend on context, such as await only inside async functions.
+ * Unicode letters in names are approximated by code point ranges.
+ *
+ * #x... is a character written as its hexadecimal Unicode code point,
+ * used for characters that are invisible or hard to type. The ones that
+ * come up most are #x2028 and #x2029, the Unicode line separator and
+ * paragraph separator, which JavaScript treats as line breaks.
+ * Hover over a box in a diagram to see what its characters are.
+ */
+
+@start program
+@skip whitespace
+@lexical identifier-name name private-name number-literal string-literal template-literal regexp-literal plus minus
+@noskip line-break hashbang continues-on-same-line
+@syntactic template-substitution
+
+/* A script or module. */
+program ::= hashbang? module-item*
+
+/* "#!/usr/bin/env node" on the very first line. Runs to the end of the line ([^...] is any character except a line break). */
+hashbang ::= "#!" [^\n\r#x2028#x2029]*
+
+module-item ::= import-declaration | export-declaration | statement
+
+/* Whitespace and comments may go between any two tokens. */
+whitespace ::= (space-char | line-end | comment)*
+
+/*
+ * Tab (#x9), vertical tab (#xB), form feed (#xC), space, no-break space (#xA0),
+ * the other Unicode spaces (#x1680, #x2000 to #x200A, #x202F, #x205F, #x3000)
+ * and the byte order mark (#xFEFF).
+ */
+space-char ::= [#x9#xB#xC #xA0#x1680#x2000-#x200A#x202F#x205F#x3000#xFEFF]
+
+/*
+ * Line feed (#xA), carriage return (#xD), CR LF, and the Unicode line
+ * separator (#x2028) and paragraph separator (#x2029).
+ */
+line-end ::= #xA | #xD #xA? | #x2028 | #x2029
+
+/* A // comment runs to the end of the line; a /* comment runs to the closing star-slash. */
+comment ::= "//" [^\n\r#x2028#x2029]* | block-comment
+
+/* "/*", then anything that does not close it ([^*] is any character but a star; stars followed by something other than "/"), then the closing star-slash. */
+block-comment ::= "/*" ([^*] | "*"+ [^*/])* "*"+ "/"
+
+/* A /* comment that stays on one line (no line-end characters inside). */
+inline-block-comment ::= "/*" ([^*\n\r#x2028#x2029] | "*"+ [^*/\n\r#x2028#x2029])* "*"+ "/"
+
+/* Whitespace that contains a line break. Used for automatic semicolon insertion. */
+line-break ::= (space-char | inline-block-comment)* (line-end | "//" [^\n\r#x2028#x2029]* | block-comment - inline-block-comment)
+
+/* A statement ends with ";". Otherwise a semicolon is inserted at a line break, before "}", or at the end. */
+/* &"}" means "followed by }" and !. means "not followed by any character", i.e. the end of the input. Neither uses up any text. */
+statement-end ::= ";" | line-break | &"}" | !.
+
+/* A name such as count, $el or _private: a letter, "$" or "_", then letters, digits, "$" or "_". */
+identifier-name ::= identifier-start identifier-part*
+
+identifier-start ::= [A-Za-z$_] | unicode-letter | unicode-escape
+
+/* After the first character, names may also use digits, combining accents (#x300 to #x36F) and the zero-width joiners (#x200C, #x200D). */
+identifier-part ::= identifier-start | [0-9#x300-#x36F#x200C#x200D]
+
+/* Letters beyond ASCII, as ranges of Unicode code points (Latin accented letters, Greek, Cyrillic, CJK and so on). An approximation of the full Unicode rule. */
+unicode-letter ::= [#xAA#xB5#xBA#xC0-#xD6#xD8-#xF6#xF8-#x2FF#x370-#x167F#x1681-#x1FFF#x2070-#x218F#x2C00-#x2FEF#x3040-#xD7FF#xF900-#xFDCF#xFDF0-#xFEFE#xFF00-#xFFEF#x10000-#xEFFFF]
+
+/* \u followed by four hex digits, such as \u00e9, or by hex digits in braces, such as \u{1F600}. Allowed in names as well as strings. */
+unicode-escape ::= "\u" (hex-digit hex-digit hex-digit hex-digit | "{" hex-digit+ "}")
+
+/* A name that is not a reserved word. Property names (after ".") may be reserved words. */
+name ::= identifier-name - reserved-word
+
+/* A class member only visible inside the class, such as #count. */
+private-name ::= "#" identifier-name
+
+reserved-word ::= "break" | "case" | "catch" | "class" | "const" | "continue" | "debugger"
+                | "default" | "delete" | "do" | "else" | "enum" | "export" | "extends"
+                | "false" | "finally" | "for" | "function" | "if" | "import" | "in"
+                | "instanceof" | "new" | "null" | "return" | "super" | "switch" | "this"
+                | "throw" | "true" | "try" | "typeof" | "var" | "void" | "while" | "with"
+
+/* Numbers: 42, 3.14, .5, 1e-7, 1_000_000 (with "_" separators), 0xFF (hex), 0o777 (octal), 0b1010 (binary), and BigInts such as 10n. */
+number-literal ::= decimal-literal | decimal-integer "n" | non-decimal-integer "n"? | legacy-octal
+
+decimal-literal ::= decimal-integer ("." decimal-digits?)? exponent? | "." decimal-digits exponent?
+
+decimal-integer ::= "0" | [1-9] ("_"? decimal-digits)?
+
+/* Digits, with single "_" separators allowed between them (1_000). */
+decimal-digits ::= [0-9] ("_"? [0-9])*
+
+/* The e-7 in 1e-7: "e" or "E", an optional sign, then digits. */
+exponent ::= [eE] [+-]? decimal-digits
+
+/* 0x or 0X then hex digits; 0o or 0O then octal digits (0 to 7); 0b or 0B then binary digits (0 and 1). */
+non-decimal-integer ::= "0" [xX] hex-digit ("_"? hex-digit)*
+                      | "0" [oO] [0-7] ("_"? [0-7])*
+                      | "0" [bB] [01] ("_"? [01])*
+
+/* Old-style octal such as 0777, still allowed outside strict mode. */
+legacy-octal ::= "0" [0-9]+
+
+hex-digit ::= [0-9a-fA-F]
+
+/* Text in "double" or 'single' quotes. */
+string-literal ::= '"' (double-quoted-char | escape-sequence | line-continuation)* '"'
+                 | "'" (single-quoted-char | escape-sequence | line-continuation)* "'"
+
+/* Any character except the closing quote, a backslash (which starts an escape) or a line end (\n line feed, \r carriage return). */
+double-quoted-char ::= [^"\\\n\r]
+
+single-quoted-char ::= [^'\\\n\r]
+
+/* A backslash followed by any character except x, u or a line end; or \xHH; or a \u escape. */
+escape-sequence ::= "\" [^xu\n\r#x2028#x2029] | "\x" hex-digit hex-digit | unicode-escape
+
+/* A backslash at the end of a line continues the string on the next line. */
+line-continuation ::= "\" line-end
+
+/* Text in `backquotes`, with ${ ... } substitutions and line breaks allowed. */
+template-literal ::= "`" (template-char | template-substitution)* "`"
+
+/* Any character except a backquote, a backslash or "$"; or a "$" that is not followed by "{" (so "$5" is plain text). */
+template-char ::= [^`\\$] | "$" !"{" | escape-sequence | line-continuation
+
+/* The ${ ... } part of a template: an ordinary expression, so whitespace and comments are allowed inside. */
+template-substitution ::= "${" comma-expression "}"
+
+/* A regular expression literal. The pattern inside is not checked. */
+regexp-literal ::= "/" regexp-first-char regexp-char* "/" identifier-part*
+
+/* Any character except a line end, "/", "\\" or "[" (and not "*" first, which would start a comment). */
+regexp-first-char ::= [^*\\/[\n\r#x2028#x2029] | regexp-backslash | regexp-class
+
+/* The same, but "*" is fine after the first character. */
+regexp-char ::= [^\\/[\n\r#x2028#x2029] | regexp-backslash | regexp-class
+
+/* An escaped character such as \/ or \d. */
+regexp-backslash ::= "\" [^\n\r#x2028#x2029]
+
+/* A character set such as [a-z/]. A "/" inside it does not end the regular expression. */
+regexp-class ::= "[" ([^\]\\\n\r#x2028#x2029] | regexp-backslash)* "]"
+
+statement ::= block
+            | variable-statement
+            | ";"
+            | expression-statement
+            | if-statement
+            | do-statement
+            | while-statement
+            | for-statement
+            | continue-statement
+            | break-statement
+            | return-statement
+            | with-statement
+            | switch-statement
+            | throw-statement
+            | try-statement
+            | debugger-statement
+            | labelled-statement
+            | function-declaration
+            | class-declaration
+
+block ::= "{" statement* "}"
+
+variable-statement ::= variable-declaration statement-end
+
+variable-declaration ::= ("var" | "let") variable-binding ("," variable-binding)*
+                       | "const" const-binding ("," const-binding)*
+
+variable-binding ::= binding-target ("=" expression)?
+
+/* const always needs a value. */
+const-binding ::= binding-target "=" expression
+
+binding-target ::= name | binding-pattern
+
+/* An expression statement cannot start with "{", "function", "class", "let [" or "async function". */
+expression-statement ::= !("{" | "function" | "class" | "let" "[" | "async" "function") comma-expression statement-end
+
+if-statement ::= "if" "(" comma-expression ")" statement ("else" statement)?
+
+do-statement ::= "do" statement "while" "(" comma-expression ")" ";"?
+
+while-statement ::= "while" "(" comma-expression ")" statement
+
+for-statement ::= "for" "(" for-init? ";" comma-expression? ";" comma-expression? ")" statement
+                | "for" "await"? "(" for-binding ("in" comma-expression | "of" expression) ")" statement
+
+/* !("let" "[") means "not followed by let [": that would be a declaration such as let [a, b] = pair, not an expression. */
+for-init ::= variable-declaration | !("let" "[") comma-expression
+
+for-binding ::= ("var" | "let" | "const") binding-target | expression
+
+continue-statement ::= "continue" name? statement-end
+
+break-statement ::= "break" name? statement-end
+
+return-statement ::= "return" comma-expression? statement-end
+
+with-statement ::= "with" "(" comma-expression ")" statement
+
+switch-statement ::= "switch" "(" comma-expression ")" "{" case-clause* "}"
+
+case-clause ::= ("case" comma-expression | "default") ":" statement*
+
+throw-statement ::= "throw" comma-expression statement-end
+
+try-statement ::= "try" block (catch-clause finally-clause? | finally-clause)
+
+catch-clause ::= "catch" ("(" binding-target ")")? block
+
+finally-clause ::= "finally" block
+
+debugger-statement ::= "debugger" statement-end
+
+labelled-statement ::= name ":" statement
+
+function-declaration ::= "async"? "function" "*"? name parameters function-body
+
+function-expression ::= "async"? "function" "*"? name? parameters function-body
+
+parameters ::= "(" (parameter ("," parameter)* ","?)? ")"
+
+parameter ::= "..."? binding-target ("=" expression)?
+
+function-body ::= "{" statement* "}"
+
+/* x => x * 2, (a, b) => { ... }. !"{" means a body that starts with "{" is a block, so an object needs brackets: () => ({ ready: true }). */
+arrow-function ::= "async"? (name | parameters) "=>" (function-body !continues-on-same-line | !"{" expression !expression-continues)
+
+class-declaration ::= "class" name class-tail
+
+class-expression ::= "class" name? class-tail
+
+class-tail ::= ("extends" expression)? "{" class-element* "}"
+
+class-element ::= "static"? (method-definition | private-method | field-definition)
+                | "static" block
+                | ";"
+
+method-definition ::= method-prefix? property-name parameters function-body
+
+private-method ::= method-prefix? private-name parameters function-body
+
+method-prefix ::= "get" | "set" | "async" "*"? | "*"
+
+field-definition ::= (property-name | private-name) ("=" expression)? statement-end
+
+/* The comma operator: evaluates each expression in turn; the value is the last one. */
+comma-expression ::= expression ("," expression)*
+
+/* Flat on purpose so the diagram stays readable: operator precedence is not part of it. */
+expression ::= primary-expression
+             | expression refinement
+             | expression arguments
+             | expression template-literal
+             | "new" expression
+             | "new" "." "target"
+             | "super" (refinement | arguments)
+             | "import" ("." "meta" | "(" expression ("," expression)? ","? ")")
+             | expression ("++" | "--")
+             | prefix-operator expression
+             | expression infix-operator expression
+             | expression "?" expression ":" expression
+             | expression assignment-operator expression
+             | arrow-function
+             | "yield" ("*"? expression)? !expression-continues
+
+primary-expression ::= "this" | name | literal | array-literal | object-literal
+                     | function-expression | class-expression | template-literal | regexp-literal
+                     | "(" comma-expression ")"
+
+literal ::= "null" | "true" | "false" | number-literal | string-literal
+
+refinement ::= "." (identifier-name | private-name)
+             | "?." (identifier-name | private-name | "[" comma-expression "]")
+             | "[" comma-expression "]"
+
+arguments ::= "?."? "(" (argument ("," argument)* ","?)? ")"
+
+argument ::= "..."? expression
+
+/* Commas with nothing between them leave holes: [1, , 3]. */
+array-literal ::= "[" (array-element? ",")* array-element? "]"
+
+array-element ::= "..."? expression
+
+object-literal ::= "{" (property ("," property)* ","?)? "}"
+
+property ::= property-name ":" expression
+           | "..." expression
+           | method-definition
+           | name ("=" expression)?
+
+property-name ::= identifier-name | string-literal | number-literal | "[" expression "]"
+
+binding-pattern ::= object-binding-pattern | array-binding-pattern
+
+object-binding-pattern ::= "{" (binding-property ("," binding-property)* ","?)? "}"
+
+binding-property ::= property-name ":" binding-element | name ("=" expression)? | "..." name
+
+binding-element ::= binding-target ("=" expression)?
+
+array-binding-pattern ::= "[" (binding-element? ",")* ("..." binding-target | binding-element)? "]"
+
+prefix-operator ::= "delete" | "void" | "typeof" | plus | minus | "~" | "!" | "++" | "--" | "await"
+
+infix-operator ::= "**" | "*" | "/" | "%" | plus | minus | "<<" | ">>" | ">>>"
+                 | "<" | ">" | "<=" | ">=" | "instanceof" | "in"
+                 | "==" | "!=" | "===" | "!==" | "&" | "^" | "|" | "&&" | "||" | "??"
+
+/* A single "+" or "-". "++" and "--" are operators of their own, so ++count is never read as + +count. */
+plus ::= "+" !"+"
+
+minus ::= "-" !"-"
+
+/* An arrow function or yield takes as much as it can for its body: x => x * 2 is x => (x * 2), never
+ * (x => x) * 2. So neither can be followed by something that would carry the expression on.
+ * ++ and -- only count on the same line: on the next line they start a new statement. */
+expression-continues ::= infix-operator | assignment-operator | "?" | "(" | "[" | "." | "`" | continues-on-same-line
+
+/* After an arrow function with a { } body nothing can carry the expression on, but on the next line
+ * a new statement can start: x => {} then (a) on a new line is two statements. */
+continues-on-same-line ::= [ #x9#xB#xC#x20#xA0#xFEFF]* (infix-operator | assignment-operator | "?" | "(" | "[" | "." | "`" | "++" | "--")
+
+assignment-operator ::= "=" | "*=" | "/=" | "%=" | "+=" | "-=" | "<<=" | ">>=" | ">>>="
+                      | "&=" | "^=" | "|=" | "**=" | "&&=" | "||=" | "??="
+
+import-declaration ::= "import" (import-clause "from")? string-literal import-attributes? statement-end
+
+import-clause ::= name ("," (namespace-import | named-imports))? | namespace-import | named-imports
+
+namespace-import ::= "*" "as" name
+
+named-imports ::= "{" (import-specifier ("," import-specifier)* ","?)? "}"
+
+import-specifier ::= (module-export-name "as")? name
+
+module-export-name ::= identifier-name | string-literal
+
+import-attributes ::= "with" "{" (import-attribute ("," import-attribute)* ","?)? "}"
+
+import-attribute ::= (identifier-name | string-literal) ":" string-literal
+
+/* After export default, ! makes a function or class count as a declaration rather than an expression. */
+export-declaration ::= "export" ("*" ("as" module-export-name)? "from" string-literal import-attributes? statement-end
+                                | named-exports ("from" string-literal import-attributes?)? statement-end
+                                | variable-statement
+                                | function-declaration
+                                | class-declaration
+                                | "default" (function-expression | class-expression | !("function" | "class" | "async" "function") expression statement-end))
+
+named-exports ::= "{" (export-specifier ("," export-specifier)* ","?)? "}"
+
+export-specifier ::= module-export-name ("as" module-export-name)?
