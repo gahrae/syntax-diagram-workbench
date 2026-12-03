@@ -2,9 +2,10 @@
 // each alternative, and (for operator rules) a precedence table. Notes are
 // stored beside the grammar, never in the EBNF text.
 
-import { Annotations, AltNote, Assoc, Fixity, PrecedenceTable, alternatives, altKey, elements, operatorShape, operatorTexts } from '../grammar/annotations';
+import { Annotations, AltNote, Assoc, Fixity, PrecedenceTable, alternatives, altKey, elements, findOperator, operatorShape, operatorTexts } from '../grammar/annotations';
+import { maxRefs } from '../grammar/ast';
 import { printExpr } from '../grammar/ebnf';
-import { Grammar } from '../grammar/model';
+import { Expr, Grammar } from '../grammar/model';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -12,6 +13,51 @@ export interface NotesHost {
   grammar(): Grammar | undefined;
   notes(): Annotations | undefined;
   setNotes(n: Annotations | undefined): void;
+  /** Open Help at the section about language notes. */
+  showHelp(): void;
+}
+
+/** Node names the syntax tree uses when a precedence table groups operators. */
+export const OPERATOR_NODES = ['Binary', 'Unary', 'Postfix', 'Conditional'];
+
+/**
+ * What an alternative gives in the syntax tree when it has no note, as shown in
+ * the Notes dialog. Mirrors the defaults in buildAst (src/grammar/ast.ts).
+ */
+export function defaultTreeShape(g: Grammar, rule: string, alt: Expr, notes: Annotations | undefined): { node?: string; html: string } {
+  const code = (s: string) => `<code>${esc(s)}</code>`;
+  const table = notes?.precedence?.find((t) => t.rule === rule);
+  const shape = operatorShape(g, rule, alt);
+  const els = elements(alt);
+  if (shape && table) {
+    const ops = shape.fixity === 'ternary' ? ['?'] : (operatorTexts(g, els[shape.op]) ?? []);
+    if (ops.some((o) => findOperator(table, shape.fixity, o))) {
+      const fields: Record<Fixity, [string, string]> = {
+        infix: ['Binary', '{ operator, left, right }'],
+        prefix: ['Unary', '{ operator, operand }'],
+        postfix: ['Postfix', '{ operand, operator }'],
+        ternary: ['Conditional', '{ test, consequent, alternate }'],
+      };
+      const [node, f] = fields[shape.fixity];
+      return { node, html: `${code(node + ' ' + f)}, grouped by the precedence table` };
+    }
+  }
+  const withRefs = els.map((e, i) => (maxRefs(e) > 0 ? i : -1)).filter((i) => i >= 0);
+  if (!withRefs.length) return { html: 'its text' };
+  if (withRefs.length === 1) {
+    const e = els[withRefs[0]];
+    return { html: maxRefs(e) === 1 ? `the value of ${code(printExpr(e))}, passed through` : `a list of the values of ${code(printExpr(e))}` };
+  }
+  if (withRefs.length === 2 && maxRefs(els[withRefs[0]]) === 1 && maxRefs(els[withRefs[1]]) === Infinity)
+    return { node: rule, html: `${code(rule + ' { items }')}, or just the item when there is only one` };
+  return { node: rule, html: code(rule + ' { children }') };
+}
+
+/** Suggestions for the Node box: names already used in this grammar's notes, then the operator defaults. */
+export function nodeNames(a: Annotations | undefined): string[] {
+  const used = new Set<string>();
+  for (const rn of Object.values(a?.tree ?? {})) for (const n of Object.values(rn.alts)) if (n.node) used.add(n.node);
+  return [...[...used].sort(), ...OPERATOR_NODES.filter((x) => !used.has(x))];
 }
 
 /** Drop empty entries so "no notes" is stored as nothing. */
@@ -62,7 +108,8 @@ export class NotesEditor {
     body.addEventListener('change', (e) => this.onInput(e.target as HTMLElement));
     body.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-p]');
-      if (b) this.onPrecedenceButton(b);
+      if (b?.dataset.p === 'help') this.host.showHelp();
+      else if (b) this.onPrecedenceButton(b);
     });
   }
 
@@ -107,9 +154,11 @@ export class NotesEditor {
             (el, k) => `<tr><td><code>${esc(printExpr(el))}</code></td><td><input data-alt="${ai}" data-field="${k}" value="${esc(n.fields?.[k] ?? '')}" placeholder="(not kept)" spellcheck="false" aria-label="Field name for ${esc(printExpr(el))}" /></td></tr>`,
           )
           .join('');
+        const def = defaultTreeShape(g, r.name, alt, a);
         return `<fieldset class="alt-note">
           <legend><code>${esc(key)}</code>${shape ? ` <span class="badge">${shape.fixity} operator</span>` : ''}</legend>
-          <label>Node <input data-alt="${ai}" data-node value="${esc(n.node ?? '')}" placeholder="${esc(r.name)}" spellcheck="false" /></label>
+          <p class="alt-default">With no note: ${def.html}</p>
+          <label>Node <input data-alt="${ai}" data-node value="${esc(n.node ?? '')}" placeholder="${esc(def.node ?? 'none')}" list="node-names" spellcheck="false" autocomplete="off" /></label>
           <table class="fields"><thead><tr><th>Part</th><th>Field</th></tr></thead><tbody>${parts}</tbody></table>
         </fieldset>`;
       })
@@ -144,7 +193,11 @@ export class NotesEditor {
       ${
         lexical
           ? `<p class="muted small">${esc(r.name)} is a token rule, so in the syntax tree it is just its text.</p>`
-          : `<p class="muted small">Name the node each alternative builds and the parts worth keeping. Parts without a field name are dropped. With no notes at all, the default rules apply (see Help).</p>${altRows}`
+          : `<p class="muted small"><strong>Node</strong> is the type name your own code will check, such as <code>Call</code>
+            or <code>IfStatement</code>. Any name works. Give a <strong>Field</strong> name to each part worth keeping: once an
+            alternative has a note, parts without a field name are dropped. An alternative with no note keeps the default shown
+            under its heading. <button type="button" class="link" data-p="help">How syntax trees work</button></p>${altRows}
+            <datalist id="node-names">${nodeNames(a).map((x) => `<option value="${esc(x)}"></option>`).join('')}</datalist>`
       }`;
   }
 

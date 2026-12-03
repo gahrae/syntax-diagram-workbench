@@ -106,7 +106,7 @@ the diagrams that none of them uses, so you can see what still needs a test.</p>
 <p>The checker accepts exactly what the grammar describes, including ambiguous and left-recursive rules such as
 <code>expression ::= expression "+" expression | number</code>. Very ambiguous grammars can be slow on long input.</p>
 
-<h3>Language notes and syntax trees</h3>
+<h3 id="help-notes">Language notes and syntax trees</h3>
 <p>Some things a real parser needs can't be said in EBNF without inventing new notation. So they are kept as
 <strong>language notes</strong> beside the grammar instead. The EBNF text stays plain, and the notes are saved, exported
 and shared along with it. Open them with <strong>Notes</strong> on a rule's card (the button is highlighted when the rule
@@ -126,6 +126,26 @@ gives the rule name and its children. If the grammar changes so that a note no l
 the grammar text with a button to remove it. Renaming a rule keeps its notes.</p>
 <p>The JavaScript example comes with notes: the usual JavaScript operator precedence and names for common nodes,
 loosely following ESTree.</p>
+<p><strong>What to put in Node and Field.</strong> Both are names you choose, and they're what your own code will look
+for. In a calculator with an alternative <code>name "(" expression ")"</code>, the syntax tree for <code>sqrt(16)</code> is</p>
+<pre>{ "type": "expression", "children": ["sqrt", "16"] }</pre>
+<p>with no note, and with the node named <code>Call</code> and the two parts named <code>function</code> and <code>argument</code> it is</p>
+<pre>{ "type": "Call", "function": "sqrt", "argument": "16" }</pre>
+<p>An evaluator or compiler can then check <code>node.type === 'Call'</code> and read <code>node.argument</code>. The Notes
+dialog shows what each alternative gives with no note, and the Node box suggests the names already used in the grammar,
+so you can keep them consistent (if two rules both build calls, give them the same name). Some common habits:</p>
+<ul>
+<li>Name nodes for what they mean, in UpperCamelCase (<code>IfStatement</code>, <code>Call</code>, <code>Assign</code>),
+and fields in lowerCamelCase (<code>test</code>, <code>body</code>, <code>left</code>).</li>
+<li>Leave brackets, semicolons and keywords without a field name. The node's type already says what they were.</li>
+<li>Once you name an alternative's node, name its fields too. A note with only a node name gives a node with
+nothing in it but its type.</li>
+<li>For a language like JavaScript, the <a href="https://github.com/estree/estree" target="_blank" rel="noopener">ESTree
+specification</a> lists the names most JavaScript tools use, and <a href="https://astexplorer.net/" target="_blank"
+rel="noopener">AST Explorer</a> shows the tree real parsers build for any code you paste in.</li>
+</ul>
+<p>The guide <a href="guides/calculator/index.html" target="_blank" rel="noopener">Building a calculator language</a> sets
+up notes for a small language from scratch (step 5 and "Where to go next").</p>
 
 <h3>Generate</h3>
 <p>The Generate tab downloads a validator: a single JavaScript file containing your grammar and the same matching engine

@@ -118,6 +118,7 @@ class App {
       grammar: () => this.grammar,
       notes: () => this.store.current.notes,
       setNotes: (notes) => this.setNotes(notes),
+      showHelp: () => this.showHelp('help-notes'),
     });
 
     this.bindTopbar();
@@ -232,7 +233,7 @@ class App {
         toast(`Copy this link: <input class="share-url" value="${esc(url)}" readonly onfocus="this.select()" />`, 15000);
       }
     });
-    $('#btn-help').addEventListener('click', () => $<HTMLDialogElement>('#help-dialog').showModal());
+    $('#btn-help').addEventListener('click', () => this.showHelp());
   }
 
   async handleShareLink() {
@@ -1380,6 +1381,15 @@ ${body}
 
   // ---------------------------------------------------------------------------
   // Layout
+
+  /** Open Help, optionally at a section (the id of one of its headings). */
+  showHelp(section?: string) {
+    const d = $<HTMLDialogElement>('#help-dialog');
+    if (!d.open) d.showModal();
+    const h = section ? document.getElementById(section) : null;
+    if (h) h.scrollIntoView({ block: 'start' });
+    else d.scrollTop = 0;
+  }
 
   /** On small screens one view shows at a time: the grammar text, the diagrams or the Test panel. */
   readonly smallScreen = window.matchMedia('(max-width: 900px)');

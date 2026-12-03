@@ -1319,6 +1319,14 @@ dialog.notes h3 {
   max-width: 100%;
   overflow-wrap: anywhere;
 }
+.alt-default {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.alt-default code {
+  color: var(--ink);
+}
 .alt-note label {
   display: flex;
   gap: 8px;
