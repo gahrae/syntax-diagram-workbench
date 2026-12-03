@@ -620,10 +620,60 @@ svg.railroad .except-label {
   background: var(--panel);
 }
 .tester.collapsed {
-  height: auto;
+  height: auto !important; /* over a height set by dragging */
 }
-.tester.collapsed .tester-body {
+.tester.collapsed .tester-body,
+.tester.collapsed .splitter-y {
   display: none;
+}
+
+/* the handle along the top of the Test panel */
+.tester {
+  position: relative;
+}
+.splitter-y {
+  position: absolute;
+  top: -5px;
+  left: 0;
+  right: 0;
+  height: 8px;
+  cursor: row-resize;
+  z-index: 5;
+}
+.splitter-y::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 3px;
+  height: 2px;
+}
+.splitter-y:hover::after,
+.splitter-y:focus::after {
+  background: var(--accent);
+}
+.splitter-y:focus {
+  outline: none;
+}
+/* the column handles are thin lines until hovered */
+.col-splitter {
+  opacity: 1;
+  background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat;
+}
+.col-splitter:hover,
+.col-splitter:focus {
+  background: var(--accent);
+}
+/* while dragging, keep the resize cursor and don't select text */
+body.resizing-x,
+body.resizing-x * {
+  cursor: col-resize !important;
+  user-select: none;
+}
+body.resizing-y,
+body.resizing-y * {
+  cursor: row-resize !important;
+  user-select: none;
 }
 .tester-head {
   display: flex;
@@ -646,7 +696,8 @@ svg.railroad .except-label {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.4fr) minmax(0, 1.2fr);
+  /* saved tests | handle | input | handle | result; the handles set --cases-w and --input-w */
+  grid-template-columns: var(--cases-w, minmax(220px, 0.8fr)) 6px var(--input-w, minmax(0, 1.4fr)) 6px minmax(140px, 1.2fr);
 }
 .cases,
 .result-col {
@@ -655,7 +706,6 @@ svg.railroad .except-label {
   min-height: 0;
 }
 .cases {
-  border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
 }
@@ -703,6 +753,25 @@ svg.railroad .except-label {
 .case button {
   font-size: 12px;
   padding: 1px 4px;
+  flex-shrink: 0;
+}
+/* in a narrow Saved tests column, the name gets its own line */
+.cases {
+  container-type: inline-size;
+}
+@container (max-width: 330px) {
+  .case {
+    flex-wrap: wrap;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .case-name {
+    flex: 1 1 calc(100% - 44px);
+    min-width: 0;
+  }
+  .case-expect {
+    margin-left: 18px;
+  }
 }
 .empty-note {
   font-size: 12.5px;
@@ -710,7 +779,7 @@ svg.railroad .except-label {
 .input-col {
   display: flex;
   min-height: 0;
-  border-right: 1px solid var(--line);
+  min-width: 0;
 }
 
 .verdict {
@@ -894,6 +963,10 @@ kbd {
   }
   .tester-body {
     grid-template-columns: 1fr;
+  }
+  .splitter-y,
+  .col-splitter {
+    display: none;
   }
   .input-col {
     height: 200px;

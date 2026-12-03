@@ -69,7 +69,7 @@
         <div class="problems" id="problems" aria-live="polite"></div>
       </section>
 
-      <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" tabindex="0" title="Drag to resize"></div>
+      <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" aria-label="Resize the text and diagram panes" tabindex="0" title="Drag to resize. Double-click to reset."></div>
 
       <section class="pane diagram-pane" aria-label="Syntax diagrams">
         <div class="diagram-head">
@@ -91,6 +91,7 @@
     </main>
 
     <section class="tester" id="tester" aria-label="Test input">
+      <div class="splitter-y" id="tester-splitter" role="separator" aria-orientation="horizontal" aria-label="Resize the Test panel" tabindex="0" title="Drag to resize. Double-click to reset."></div>
       <div class="tester-head">
         <h2>Test</h2>
         <label>Start rule <select id="start-rule"></select></label>
@@ -110,9 +111,11 @@
             <button id="btn-save-case" title="Save the current input as a test">Save input as test</button>
           </div>
         </div>
+        <div class="splitter col-splitter" id="cases-splitter" role="separator" aria-orientation="vertical" aria-label="Resize the saved tests column" tabindex="0" title="Drag to resize. Double-click to reset."></div>
         <div class="input-col">
           <div id="input-editor" class="editor-host"></div>
         </div>
+        <div class="splitter col-splitter" id="input-splitter" role="separator" aria-orientation="vertical" aria-label="Resize the input column" tabindex="0" title="Drag to resize. Double-click to reset."></div>
         <div class="result-col">
           <div id="result"></div>
           <div class="tree-tabs" id="tree-tabs" role="tablist" hidden>

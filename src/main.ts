@@ -30,6 +30,7 @@ import { createEditor, TextEditor } from './ui/editors';
 import { Tester, TraceInfo } from './ui/tester';
 import { HELP_HTML } from './ui/help';
 import { $, esc, toast } from './ui/dom';
+import { makeSplitter } from './ui/splitters';
 
 type View = 'grammar' | 'generate';
 interface Selection {
@@ -1373,29 +1374,65 @@ ${body}
   // Layout
 
   bindSplitter() {
-    const split = $('#splitter');
     const ws = $('#workspace');
-    const saved = localStorage.getItem('sdw:split');
-    if (saved) ws.style.setProperty('--left', saved);
-    let dragging = false;
-    split.addEventListener('pointerdown', (e) => {
-      dragging = true;
-      split.setPointerCapture(e.pointerId);
+    const tester = $('#tester');
+    const body = $('#tester .tester-body');
+    const px = (el: HTMLElement, prop: string) => parseFloat(el.style.getPropertyValue(prop)) || 0;
+
+    // editor | diagrams, as a percentage of the width
+    makeSplitter({
+      handle: $('#splitter'),
+      axis: 'x',
+      key: 'sdw:split',
+      step: 2,
+      growKey: 'ArrowRight',
+      limits: () => [20, 75],
+      fromPointer: (x) => {
+        const r = ws.getBoundingClientRect();
+        return ((x - r.left) / r.width) * 100;
+      },
+      get: () => parseFloat(ws.style.getPropertyValue('--left')) || 40,
+      set: (v) => (v === undefined ? ws.style.removeProperty('--left') : ws.style.setProperty('--left', v.toFixed(1) + '%')),
     });
-    split.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      const rect = ws.getBoundingClientRect();
-      const pct = Math.min(75, Math.max(20, ((e.clientX - rect.left) / rect.width) * 100));
-      ws.style.setProperty('--left', pct.toFixed(1) + '%');
+
+    // the Test panel's height, in pixels; dragging up makes it taller
+    makeSplitter({
+      handle: $('#tester-splitter'),
+      axis: 'y',
+      key: 'sdw:tester-height',
+      step: 24,
+      growKey: 'ArrowUp',
+      // leave the editor and diagrams at least 280px
+      limits: () => [120, window.innerHeight - ws.getBoundingClientRect().top - 280],
+      fromPointer: (y) => tester.getBoundingClientRect().bottom - y,
+      get: () => tester.getBoundingClientRect().height,
+      set: (v) => (v === undefined ? tester.style.removeProperty('height') : (tester.style.height = v + 'px')),
     });
-    split.addEventListener('pointerup', () => {
-      dragging = false;
-      localStorage.setItem('sdw:split', ws.style.getPropertyValue('--left'));
+
+    // columns inside the Test panel, in pixels: saved tests | input | result
+    const MIN_COL = 140;
+    const inputWidth = () => (body.querySelector('.input-col') as HTMLElement).getBoundingClientRect().width;
+    makeSplitter({
+      handle: $('#cases-splitter'),
+      axis: 'x',
+      key: 'sdw:cases-width',
+      step: 20,
+      growKey: 'ArrowRight',
+      limits: () => [215, body.clientWidth - inputWidth() - MIN_COL - 12],
+      fromPointer: (x) => x - body.getBoundingClientRect().left,
+      get: () => (body.querySelector('.cases') as HTMLElement).getBoundingClientRect().width,
+      set: (v) => (v === undefined ? body.style.removeProperty('--cases-w') : body.style.setProperty('--cases-w', v + 'px')),
     });
-    split.addEventListener('keydown', (e) => {
-      const cur = parseFloat(ws.style.getPropertyValue('--left') || '42');
-      if (e.key === 'ArrowLeft') ws.style.setProperty('--left', Math.max(20, cur - 2) + '%');
-      if (e.key === 'ArrowRight') ws.style.setProperty('--left', Math.min(75, cur + 2) + '%');
+    makeSplitter({
+      handle: $('#input-splitter'),
+      axis: 'x',
+      key: 'sdw:input-width',
+      step: 20,
+      growKey: 'ArrowRight',
+      limits: () => [MIN_COL, body.clientWidth - (px(body, '--cases-w') || (body.querySelector('.cases') as HTMLElement).getBoundingClientRect().width) - MIN_COL - 12],
+      fromPointer: (x) => x - (body.querySelector('.input-col') as HTMLElement).getBoundingClientRect().left,
+      get: inputWidth,
+      set: (v) => (v === undefined ? body.style.removeProperty('--input-w') : body.style.setProperty('--input-w', v + 'px')),
     });
   }
 }

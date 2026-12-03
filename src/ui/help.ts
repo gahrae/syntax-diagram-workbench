@@ -88,6 +88,9 @@ Some things, such as <code>a - b</code>, cannot be written in every notation. Wh
 <p>Type input in the Test panel. It is checked as you type. When it is valid you get a parse tree (hover a node to see the
 text it matched), and a syntax tree shaped by the language notes. When it is not, you get the line, column and what was expected there. Save inputs as tests marked
 "should pass" or "should fail", and they are re-run whenever you change the grammar.</p>
+<p>Drag the top edge of the Test panel to make it taller or shorter, and the lines between its columns to widen or
+narrow them. The line between the grammar text and the diagrams works the same way. A focused handle also moves
+with the arrow keys, and double-clicking one puts it back to its starting size.</p>
 <p>Tick <strong>Show on diagrams</strong> to see the path the input took: the parts it used are outlined in orange, and
 hovering over a node in the parse tree picks out that match. When the input is not valid, the parts the checker
 expected at that point are outlined in red.</p>
