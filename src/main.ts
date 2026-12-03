@@ -124,6 +124,7 @@ class App {
     this.bindTabs();
     this.bindDiagrams();
     this.bindSplitter();
+    this.bindMobile();
     $('#help-content').innerHTML = HELP_HTML;
 
     this.openDoc(this.store.currentId, true);
@@ -735,6 +736,7 @@ ${body}
   }
 
   showRule(name: string) {
+    this.setMobileView('diagrams');
     const card = document.querySelector<HTMLElement>(`.rule-card[data-rule="${CSS.escape(name)}"]`);
     if (!card) return;
     card.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -795,7 +797,10 @@ ${body}
         this.select({ rule: Number(card.dataset.index), path: p === '' ? [] : p.split('.').map(Number) });
         return;
       }
-      if (!target.closest('.rule-head') && !target.closest('form')) this.select(null);
+      if (target.closest('.rule-head') || target.closest('form')) return;
+      // on a touch screen, tapping a card selects the rule, which shows its actions
+      if (card && this.smallScreen.matches) this.select({ rule: Number(card.dataset.index), path: [] });
+      else this.select(null);
     });
     host.addEventListener('dblclick', (e) => {
       const node = (e.target as Element).closest('.nonterminal');
@@ -973,6 +978,7 @@ ${body}
     const r = g.rules[i];
     switch (action) {
       case 'goto-text':
+        this.setMobileView('text');
         this.view = 'grammar';
         this.notation = 'ebnf';
         this.renderTab();
@@ -1102,7 +1108,9 @@ ${body}
     const sel = this.selected;
     if (!g || !sel || !g.rules[sel.rule]) {
       el.className = 'inspector idle';
-      el.innerHTML = 'Click part of a diagram to edit it. Double-click a rule box to go to that rule.';
+      el.innerHTML = this.smallScreen.matches
+        ? 'Tap part of a diagram to edit it. To go to a rule, tap its box, then Open.'
+        : 'Click part of a diagram to edit it. Double-click a rule box to go to that rule.';
       return;
     }
     const rule = g.rules[sel.rule];
@@ -1372,6 +1380,40 @@ ${body}
 
   // ---------------------------------------------------------------------------
   // Layout
+
+  /** On small screens one view shows at a time: the grammar text, the diagrams or the Test panel. */
+  readonly smallScreen = window.matchMedia('(max-width: 900px)');
+
+  setMobileView(v: 'text' | 'diagrams' | 'test') {
+    if (!this.smallScreen.matches && document.body.dataset.mview) return;
+    document.body.dataset.mview = v;
+    document.querySelectorAll<HTMLElement>('#mobile-nav [data-mview]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mview === v)));
+    // CodeMirror needs a nudge when it becomes visible again
+    requestAnimationFrame(() => {
+      this.editor.view.requestMeasure();
+      this.tester.editor.view.requestMeasure();
+    });
+  }
+
+  bindMobile() {
+    this.setMobileView('diagrams');
+    $('#mobile-nav').addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-mview]');
+      if (b) this.setMobileView(b.dataset.mview as 'text' | 'diagrams' | 'test');
+    });
+    const menu = $<HTMLButtonElement>('#btn-menu');
+    const bar = $('.topbar');
+    const setMenu = (open: boolean) => {
+      bar.classList.toggle('menu-open', open);
+      menu.setAttribute('aria-expanded', String(open));
+    };
+    menu.addEventListener('click', () => setMenu(!bar.classList.contains('menu-open')));
+    // choosing something from the menu closes it
+    $('#toolbar').addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('button')) setMenu(false);
+    });
+    this.smallScreen.addEventListener('change', () => setMenu(false));
+  }
 
   bindSplitter() {
     const ws = $('#workspace');

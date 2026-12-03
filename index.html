@@ -15,7 +15,8 @@
         <select id="doc-select" title="Choose a grammar"></select>
       </label>
       <input id="doc-name" class="doc-name" aria-label="Grammar name" spellcheck="false" />
-      <div class="toolbar">
+      <button id="btn-menu" class="mobile-only menu-button" aria-expanded="false" aria-controls="toolbar">Menu</button>
+      <div class="toolbar" id="toolbar">
         <button id="btn-new" title="Start a new, empty grammar">New</button>
         <button id="btn-duplicate" title="Make a copy of this grammar">Duplicate</button>
         <button id="btn-reset" title="Restore this example to its original state" hidden>Reset example</button>
@@ -89,6 +90,12 @@
         <div class="diagrams" id="diagrams"></div>
       </section>
     </main>
+
+    <nav class="mobile-nav mobile-only" id="mobile-nav" aria-label="Views">
+      <button data-mview="text" aria-pressed="false">Text</button>
+      <button data-mview="diagrams" aria-pressed="true">Diagrams</button>
+      <button data-mview="test" aria-pressed="false">Test</button>
+    </nav>
 
     <section class="tester" id="tester" aria-label="Test input">
       <div class="splitter-y" id="tester-splitter" role="separator" aria-orientation="horizontal" aria-label="Resize the Test panel" tabindex="0" title="Drag to resize. Double-click to reset."></div>

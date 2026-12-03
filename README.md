@@ -3,8 +3,8 @@
 A browser tool for designing grammars as railroad (syntax) diagrams.
 
 **Try it at [gahrae.github.io/syntax-diagram-workbench](https://gahrae.github.io/syntax-diagram-workbench/).**
-It runs entirely in your browser, with nothing to install. It's designed for desktop browsers; small
-screens such as phones aren't supported.
+It runs entirely in your browser, with nothing to install. It works best on a desktop. On a phone or
+tablet you get one view at a time (text, diagrams or tests), picked from a bar at the bottom.
 
 ![The workbench with the JavaScript example open: the EBNF for for-statement on the left, its railroad diagram on the right with the path a for...of loop takes outlined in orange, and the syntax tree for that loop in the Test panel below.](docs/screenshot.png)
 
