@@ -85,7 +85,10 @@ export class Tester {
       localStorage.setItem('sdw:tree', this.treeMode);
       this.run();
     });
-    $('#btn-save-case').addEventListener('click', () => this.saveCase());
+    $('#save-case').addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.saveCase();
+    });
     $('#btn-toggle-tester').addEventListener('click', (e) => {
       const tester = $('#tester');
       const collapsed = tester.classList.toggle('collapsed');
@@ -344,13 +347,19 @@ export class Tester {
     const start = this.currentStart();
     const g = this.host.grammar();
     const ok = v ? v.validate(text, start).ok : true;
-    const tc: TestCase = { name: `Test ${tests.length + 1}`, input: text, expect: ok ? 'pass' : 'fail' };
+    const nameInput = $<HTMLInputElement>('#case-name');
+    const name = nameInput.value.trim();
+    const tc: TestCase = { name: name || `Test ${tests.length + 1}`, input: text, expect: ok ? 'pass' : 'fail' };
     if (g && start && start !== startRule(g)) tc.start = start;
     tests.push(tc);
     this.host.setTests(tests);
     this.runAll();
+    nameInput.value = '';
     const inputs = document.querySelectorAll<HTMLInputElement>('#case-list .case-name');
-    inputs[inputs.length - 1]?.select();
+    const added = inputs[inputs.length - 1];
+    added?.scrollIntoView({ block: 'nearest' });
+    // with no name given, select the placeholder name so typing replaces it
+    if (!name) added?.select();
   }
 
   runAll() {

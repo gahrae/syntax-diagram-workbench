@@ -713,6 +713,13 @@ body.resizing-y * {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  /* stays at the top while the list scrolls; the negative offset covers the column's top padding */
+  position: sticky;
+  top: -8px;
+  margin-top: -8px;
+  padding: 8px 0 4px;
+  background: var(--panel);
+  z-index: 1;
 }
 .cases h3,
 .tree h3 {
@@ -778,8 +785,24 @@ body.resizing-y * {
 }
 .input-col {
   display: flex;
+  flex-direction: column;
   min-height: 0;
   min-width: 0;
+}
+.save-case {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+.save-case input {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+.save-case button {
+  flex: 0 0 auto;
 }
 
 .verdict {
@@ -1558,6 +1581,15 @@ td.nowrap {
     overflow: visible;
     border-top: 1px solid var(--line);
     padding: 8px 10px;
+  }
+
+  .save-case input,
+  .save-case button {
+    min-height: 36px;
+  }
+  /* 16px stops iOS zooming in when the field is focused */
+  .save-case input {
+    font-size: 16px;
   }
 
   /* dialogs fill the screen */

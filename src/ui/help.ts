@@ -3,6 +3,9 @@ export const HELP_HTML = `
 <p>Design a grammar, see it as railroad diagrams, view it in other notations, test input against it,
 and generate a standalone validator. The examples are modern JavaScript, JSON, and the
 arithmetic grammar from the Wikipedia article on syntax diagrams.</p>
+<p>New to this? The guide <a href="guides/calculator/index.html" target="_blank" rel="noopener">Building a calculator
+language</a> goes step by step from an empty grammar to a working calculator, using the notes, the syntax tree and the
+Peggy export along the way.</p>
 
 <h3>Reading a diagram</h3>
 <p>Start at the left and follow the track to the right. Any path you can take spells out something valid.</p>
@@ -86,8 +89,9 @@ Some things, such as <code>a - b</code>, cannot be written in every notation. Wh
 
 <h3>Testing</h3>
 <p>Type input in the Test panel. It is checked as you type. When it is valid you get a parse tree (hover a node to see the
-text it matched), and a syntax tree shaped by the language notes. When it is not, you get the line, column and what was expected there. Save inputs as tests marked
-"should pass" or "should fail", and they are re-run whenever you change the grammar.</p>
+text it matched), and a syntax tree shaped by the language notes. When it is not, you get the line, column and what was expected there. To keep an input as a test, give it a name
+under the input (or leave it blank) and press <strong>Save as test</strong>. It is marked "should pass" or "should fail"
+from the current result, and saved tests are re-run whenever you change the grammar.</p>
 <p>Drag the top edge of the Test panel to make it taller or shorter, and the lines between its columns to widen or
 narrow them. The line between the grammar text and the diagrams works the same way. A focused handle also moves
 with the arrow keys, and double-clicking one puts it back to its starting size.</p>

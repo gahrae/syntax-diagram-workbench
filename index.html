@@ -114,13 +114,14 @@
             <button id="btn-run-all" title="Run every saved test">Run all</button>
           </div>
           <ul id="case-list"></ul>
-          <div class="case-actions">
-            <button id="btn-save-case" title="Save the current input as a test">Save input as test</button>
-          </div>
         </div>
         <div class="splitter col-splitter" id="cases-splitter" role="separator" aria-orientation="vertical" aria-label="Resize the saved tests column" tabindex="0" title="Drag to resize. Double-click to reset."></div>
         <div class="input-col">
           <div id="input-editor" class="editor-host"></div>
+          <form class="save-case" id="save-case">
+            <input id="case-name" placeholder="Test name (optional)" aria-label="Name for the new test" spellcheck="false" autocomplete="off" />
+            <button id="btn-save-case" type="submit" title="Save the input as a test. It is marked should pass or should fail from the current result.">Save as test</button>
+          </form>
         </div>
         <div class="splitter col-splitter" id="input-splitter" role="separator" aria-orientation="vertical" aria-label="Resize the input column" tabindex="0" title="Drag to resize. Double-click to reset."></div>
         <div class="result-col">
