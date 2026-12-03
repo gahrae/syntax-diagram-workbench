@@ -1,0 +1,147 @@
+{
+  "format": "syntax-diagram-workbench",
+  "version": 1,
+  "name": "Calculator",
+  "source": "/* Arithmetic: numbers, + - * / ^, a minus sign in front, brackets,\n   functions such as sqrt(16), variables, and statements: x = 4; x * 2 */\n\n@start program\n@skip whitespace\n@lexical number name\n\nprogram ::= statement (\";\" statement)*\n\nstatement ::= name \"=\" expression\n            | expression\n\nexpression ::= expression add-operator expression\n             | expression multiply-operator expression\n             | expression \"^\" expression\n             | \"-\" expression\n             | \"(\" expression \")\"\n             | name \"(\" expression \")\"\n             | number\n             | name\n\nadd-operator ::= \"+\" | \"-\"\n\nmultiply-operator ::= \"*\" | \"/\"\n\n/* Digits, with an optional decimal part: 42, 3.14 */\nnumber ::= [0-9]+ (\".\" [0-9]+)?\n\nwhitespace ::= [ #x9#xA#xD]+\n\n/* A letter or underscore, then letters, digits and underscores: x, price, sqrt */\nname ::= [a-zA-Z_] [a-zA-Z_0-9]*\n",
+  "tests": [
+    {
+      "name": "mixed operators",
+      "input": "10 + 1 - 1 * 4 / 2",
+      "expect": "pass"
+    },
+    {
+      "name": "brackets",
+      "input": "2 * (3 + 4)",
+      "expect": "pass"
+    },
+    {
+      "name": "minus signs",
+      "input": "-3 * -2",
+      "expect": "pass"
+    },
+    {
+      "name": "decimals",
+      "input": "1.5 + 2.25",
+      "expect": "pass"
+    },
+    {
+      "name": "missing number",
+      "input": "10 +",
+      "expect": "fail"
+    },
+    {
+      "name": "power",
+      "input": "2 ^ 3",
+      "expect": "pass"
+    },
+    {
+      "name": "unclosed bracket",
+      "input": "(1 + 2",
+      "expect": "fail"
+    },
+    {
+      "name": "function",
+      "input": "sqrt(16)",
+      "expect": "pass"
+    },
+    {
+      "name": "function without brackets",
+      "input": "sqrt 16",
+      "expect": "fail"
+    },
+    {
+      "name": "variables",
+      "input": "price * quantity",
+      "expect": "pass"
+    },
+    {
+      "name": "statements",
+      "input": "x = 4; x * 2",
+      "expect": "pass"
+    },
+    {
+      "name": "several statements",
+      "input": "width = 3; height = 4; sqrt(width ^ 2 + height ^ 2)",
+      "expect": "pass"
+    },
+    {
+      "name": "assigning to a number",
+      "input": "4 = x",
+      "expect": "fail"
+    },
+    {
+      "name": "nothing after the last semicolon",
+      "input": "x = 1;",
+      "expect": "fail"
+    }
+  ],
+  "notes": {
+    "precedence": [
+      {
+        "rule": "expression",
+        "levels": [
+          {
+            "operators": [
+              "^"
+            ],
+            "fixity": "infix",
+            "assoc": "right"
+          },
+          {
+            "operators": [
+              "-"
+            ],
+            "fixity": "prefix",
+            "assoc": "right"
+          },
+          {
+            "operators": [
+              "*",
+              "/"
+            ],
+            "fixity": "infix",
+            "assoc": "left"
+          },
+          {
+            "operators": [
+              "+",
+              "-"
+            ],
+            "fixity": "infix",
+            "assoc": "left"
+          }
+        ]
+      }
+    ],
+    "tree": {
+      "expression": {
+        "alts": {
+          "name \"(\" expression \")\"": {
+            "node": "Call",
+            "fields": {
+              "0": "function",
+              "2": "argument"
+            }
+          },
+          "name": {
+            "node": "Variable",
+            "fields": {
+              "0": "name"
+            }
+          }
+        }
+      },
+      "statement": {
+        "alts": {
+          "name \"=\" expression": {
+            "node": "Assign",
+            "fields": {
+              "0": "name",
+              "2": "value"
+            }
+          }
+        }
+      }
+    }
+  }
+}

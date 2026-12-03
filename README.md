@@ -158,6 +158,7 @@ src/diagram/     railroad diagram layout, SVG and PNG, the rule map
 src/generators/  JavaScript validator generator, Peggy / ANTLR / tree-sitter exporters
 src/ui/          editors, tester, coverage, storage
 src/examples/    built-in example grammars and their tests
+public/guides/   the calculator guide and its finished files, served alongside the app
 ```
 
 ## From a grammar to a working language
@@ -195,6 +196,13 @@ This tool helps most with steps 1 to 3. The ambiguity warnings and coverage help
 The language notes record operator precedence and syntax-tree names without adding anything to the
 grammar notation, and the Syntax tree tab shows the result. The Peggy, ANTLR and tree-sitter exports
 use those notes to give you a parser to start step 2 from.
+
+For a worked example, the guide
+[Building a calculator language](https://gahrae.github.io/syntax-diagram-workbench/guides/calculator/)
+goes from an empty grammar to a program that reads `10 + 1 - 1 * 4 / 2` and prints 9, then adds
+powers, functions, variables and statements. Its finished files are in
+[`public/guides/calculator/files`](public/guides/calculator/files): a grammar to import, the Peggy
+export, the generated parser and the evaluator, ready to run with Node.
 
 The free book [Crafting Interpreters](https://craftinginterpreters.com/) works through steps 2 to 7
 in detail.

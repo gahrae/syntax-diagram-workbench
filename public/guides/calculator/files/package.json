@@ -1,0 +1,12 @@
+{
+  "name": "calculator",
+  "private": true,
+  "type": "module",
+  "description": "The finished calculator from the Syntax Diagram Workbench guide",
+  "scripts": {
+    "generate": "peggy --format es -o calculator.mjs calculator.peggy"
+  },
+  "devDependencies": {
+    "peggy": "^5.1.1"
+  }
+}

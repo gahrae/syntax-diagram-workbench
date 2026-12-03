@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Building a calculator language with the Syntax Diagram Workbench</title>
+<style>
+  body { font: 17px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1d1f23; background: #fbfbf9; margin: 0; }
+  main { max-width: 780px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font-size: 2.1em; line-height: 1.2; margin-bottom: 0.2em; }
+  .lede { font-size: 1.15em; color: #4a4f57; margin-top: 0; }
+  h2 { margin-top: 2.2em; border-top: 1px solid #e2e2dc; padding-top: 1.2em; }
+  h3 { margin-top: 1.6em; }
+  code { font: 0.9em ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: #eef0f3; padding: 1px 5px; border-radius: 4px; }
+  pre { background: #1f2328; color: #e6e6e6; padding: 16px 18px; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+  pre code { background: none; padding: 0; color: inherit; font-size: 0.85em; }
+  figure { margin: 1.6em 0; }
+  figure img { width: 100%; border: 1px solid #d8d8d2; border-radius: 6px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08); }
+  figcaption { font-size: 0.88em; color: #6b7078; margin-top: 6px; }
+  table { border-collapse: collapse; margin: 1em 0; }
+  th, td { border-bottom: 1px solid #e2e2dc; padding: 6px 14px 6px 0; text-align: left; vertical-align: top; }
+  th { font-weight: 600; }
+  td:first-child code { white-space: nowrap; }
+  .note code { white-space: nowrap; }
+  .note { background: #fff7e0; border-left: 4px solid #d9a400; padding: 10px 16px; border-radius: 4px; }
+  .step { display: inline-block; background: #2a5bd7; color: #fff; border-radius: 50%; width: 1.6em; height: 1.6em; text-align: center; line-height: 1.6em; font-size: 0.8em; margin-right: 8px; vertical-align: 2px; }
+  kbd { font: 0.85em system-ui, sans-serif; border: 1px solid #c8c8c2; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: #fff; }
+  .ui { font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Building a calculator language with the Syntax Diagram Workbench</h1>
+<p class="lede">From a grammar to a program that reads <code>10 + 1 - 1 * 4 / 2</code> and prints <code>9</code>.</p>
+
+<p>A domain-specific language (DSL) is a small language made for one job. A calculator is about the
+smallest useful one: it reads an arithmetic expression as text and works out its value. Small as it
+is, it has every part a bigger language has, so it's a good place to see how those parts fit together.</p>
+
+<p>We'll design the language in the <a href="https://gahrae.github.io/syntax-diagram-workbench/">Syntax Diagram Workbench</a>,
+a free browser tool for writing grammars as railroad diagrams. Then we'll export a parser and write about
+30 lines of JavaScript to evaluate what it reads.</p>
+
+<p><strong>You'll need:</strong> a desktop browser, and <a href="https://nodejs.org/">Node.js</a> 20 or later for the last part.</p>
+
+<p><strong>In a hurry?</strong> The finished files, with everything from "Where to go next" added, are
+<a href="https://github.com/gahrae/syntax-diagram-workbench/tree/main/public/guides/calculator/files">on GitHub</a>.
+Import <a href="files/calculator.grammar.json">calculator.grammar.json</a> into the workbench to get the grammar, its
+tests and its notes in one go, or download <a href="files/calc.mjs">calc.mjs</a> and
+<a href="files/calculator.mjs">calculator.mjs</a> into one folder and run <code>node calc.mjs "10 + 1 - 1 * 4 / 2"</code>.</p>
+
+<h2>How a language works</h2>
+
+<p>Running <code>10 + 1 - 1 * 4 / 2</code> takes four pieces:</p>
+<ol>
+  <li><strong>A grammar</strong> says which strings are valid expressions. <code>2 * (3 + 4)</code> is; <code>2 * + 4</code> isn't.</li>
+  <li><strong>Precedence rules</strong> say how to group operators. Without them, <code>1 + 2 * 3</code> could mean
+    <code>(1 + 2) * 3</code> or <code>1 + (2 * 3)</code>.</li>
+  <li><strong>A parser</strong> reads the text and builds a <em>syntax tree</em>: the expression's structure with the
+    spaces and brackets gone.</li>
+  <li><strong>An evaluator</strong> walks the tree and works out the answer.</li>
+</ol>
+<p>The workbench handles the first three. You write the fourth.</p>
+
+<h2><span class="step">1</span>Start a new grammar</h2>
+
+<p>Open the workbench and press <span class="ui">New</span> in the top bar. It creates a small example grammar. Click
+the name box next to the grammar picker and change "Untitled grammar" to <code>Calculator</code>. The
+exported files take their names from it.</p>
+
+<p>Your work is saved in the browser as you go. Nothing is uploaded.</p>
+
+<h2><span class="step">2</span>Write the grammar</h2>
+
+<p>Select all the text in the editor on the left and replace it with this:</p>
+
+<pre><code>/* Arithmetic: numbers, + - * /, a minus sign in front, and brackets. */
+
+@start expression
+@skip whitespace
+@lexical number
+
+expression ::= expression add-operator expression
+             | expression multiply-operator expression
+             | "-" expression
+             | "(" expression ")"
+             | number
+
+add-operator ::= "+" | "-"
+
+multiply-operator ::= "*" | "/"
+
+/* Digits, with an optional decimal part: 42, 3.14 */
+number ::= [0-9]+ ("." [0-9]+)?
+
+whitespace ::= [ #x9#xA#xD]+</code></pre>
+
+<p>The diagrams on the right redraw as you type.</p>
+
+<figure>
+  <img src="images/1-grammar.png" alt="The workbench with the calculator grammar in the editor on the left and the railroad diagram for expression on the right, showing five alternatives." />
+  <figcaption>The grammar text on the left and its railroad diagrams on the right. Each path from left to right through a diagram is one valid form.</figcaption>
+</figure>
+
+<p>Reading it from the top:</p>
+<ul>
+  <li><code>@start expression</code>: a whole input must be one <code>expression</code>.</li>
+  <li><code>@skip whitespace</code>: spaces, tabs and newlines can go between any two pieces, so
+    <code>1+2</code> and <code>1 + 2</code> both work.</li>
+  <li><code>@lexical number</code>: <code>number</code> is a token, so nothing is skipped inside it. <code>1 2</code>
+    is two numbers, not twelve.</li>
+  <li><code>expression</code> lists the five forms an expression can take: two expressions joined by an operator, a
+    minus sign in front of an expression, an expression in brackets, or a plain number. The rule refers to
+    itself, which is how expressions nest to any depth.</li>
+  <li>The operators get rules of their own (<code>add-operator</code> and <code>multiply-operator</code>). This keeps
+    <code>+</code> and <code>-</code> together, which we'll use for precedence in step 4.</li>
+  <li><code>number</code> is one or more digits, with an optional decimal part. <code>[0-9]</code> means any digit.</li>
+  <li><code>#x9</code>, <code>#xA</code> and <code>#xD</code> are tab, line feed and carriage return, written as
+    character codes.</li>
+</ul>
+
+<h2><span class="step">3</span>Try some inputs and save them as tests</h2>
+
+<p>The <span class="ui">Test</span> panel at the bottom checks whatever you type against the grammar as you type it.
+Type <code>10 + 1 - 1 * 4 / 2</code>. It should say <strong>Valid</strong>.</p>
+
+<p>Tick <span class="ui">Show on diagrams</span>. The parts of the diagrams the input used are outlined in orange.</p>
+
+<p>Now build a small set of tests. For each row below, type the input and press <span class="ui">Save input as test</span>.
+The workbench marks it "should pass" or "should fail" from the current result. Click a test's name to rename it.</p>
+
+<table>
+  <tr><th>Input</th><th>Name</th><th>Expected</th></tr>
+  <tr><td><code>10 + 1 - 1 * 4 / 2</code></td><td>mixed operators</td><td>should pass</td></tr>
+  <tr><td><code>2 * (3 + 4)</code></td><td>brackets</td><td>should pass</td></tr>
+  <tr><td><code>-3 * -2</code></td><td>minus signs</td><td>should pass</td></tr>
+  <tr><td><code>1.5 + 2.25</code></td><td>decimals</td><td>should pass</td></tr>
+  <tr><td><code>10 +</code></td><td>missing number</td><td>should fail</td></tr>
+  <tr><td><code>2 ^ 3</code></td><td>unknown operator</td><td>should fail</td></tr>
+  <tr><td><code>(1 + 2</code></td><td>unclosed bracket</td><td>should fail</td></tr>
+</table>
+
+<p>Saved tests run again every time the grammar changes, so you'll know straight away if an edit breaks
+something. <span class="ui">Run all</span> runs them on demand.</p>
+
+<figure>
+  <img src="images/2-testing.png" alt="The Test panel with seven saved tests, all passing. The input 10 + 1 - 1 * 4 / 2 is valid, the diagram shows the path it took in orange, and a yellow box warns that the expression is ambiguous." />
+  <figcaption>Seven tests, all behaving as expected. The yellow box warns that the input can be read more than one way.</figcaption>
+</figure>
+
+<div class="note">
+<p><strong>Why "Ambiguous"?</strong> The grammar says what's valid but not how to group it. As far as it's concerned,
+<code>1 * 4 / 2</code> could be <code>(1 * 4) / 2</code> or <code>1 * (4 / 2)</code>, and
+<code>10 + 1 - 2</code> could be <code>(10 + 1) - 2</code> or <code>10 + (1 - 2)</code>. Those give different
+answers, so the workbench flags it (the ⚠ next to a saved test means the same thing). The next step fixes the grouping.</p>
+</div>
+
+<h2><span class="step">4</span>Add operator precedence</h2>
+
+<p>You could fix the ambiguity by rewriting the grammar into layers (a rule for terms, one for factors and so on).
+That works, but the grammar and its diagrams get harder to read. The workbench lets you keep the simple grammar
+and record precedence separately, as <em>language notes</em> stored next to the grammar.</p>
+
+<ol>
+  <li>On the <code>expression</code> card in the diagrams, press <span class="ui">Notes</span>.</li>
+  <li>Under <span class="ui">Operator precedence</span>, press <span class="ui">Start a table from the grammar</span>. It
+    finds the operators and makes one row per level:
+    <ol>
+      <li><code>-</code> prefix, right</li>
+      <li><code>+ -</code> infix, left</li>
+      <li><code>* /</code> infix, left</li>
+    </ol>
+  </li>
+  <li><strong>Important:</strong> rows are listed from tightest-binding to loosest, and multiplication should bind tighter than addition.
+    Press <span class="ui">↑</span> on the <code>* /</code> row to move it above <code>+ -</code>.</li>
+  <li>Press <span class="ui">Close</span>.</li>
+</ol>
+
+<div class="note">
+<p><strong>Don't skip step 3.</strong> The table starts with the operators in the order they appear in the grammar,
+so <code>+ -</code> comes before <code>* /</code>. Left that way, addition binds tighter than multiplication, and
+<code>10 + 1 - 1 * 4 / 2</code> is read as <code>((10 + 1) - 1) * 4 / 2</code>. The finished calculator then prints
+20 instead of 9, with no error or warning to tell you something is off. Before you close the dialog, check that
+your table matches the one below, with <code>* /</code> above <code>+ -</code>.</p>
+</div>
+
+<figure>
+  <img src="images/3-precedence.png" alt="The Language notes dialog for expression, with a precedence table of three rows: minus prefix right, star and slash infix left, plus and minus infix left." />
+  <figcaption>The finished table. A minus sign in front binds tightest, then <code>*</code> and <code>/</code>, then <code>+</code> and <code>-</code>.</figcaption>
+</figure>
+
+<p>The table answers both questions from step 3:</p>
+<ul>
+  <li><strong>Order (the rows).</strong> In <code>1 + 2 * 3</code>, the <code>*</code> row is higher, so it's <code>1 + (2 * 3)</code>.</li>
+  <li><strong>Grouping (left or right).</strong> When operators share a row, <em>left</em> means they group from the
+    left: <code>10 - 2 - 3</code> is <code>(10 - 2) - 3</code>, which is 5. Grouping from the right would give 11.</li>
+</ul>
+
+<p>The ambiguity warning stays, because the grammar text itself hasn't changed. That's expected. The notes are what
+the syntax tree and the exported parser use.</p>
+
+<h2><span class="step">5</span>Check the syntax tree</h2>
+
+<p>Back in the Test panel, with <code>10 + 1 - 1 * 4 / 2</code> as the input, switch from <span class="ui">Parse tree</span>
+to <span class="ui">Syntax tree</span>.</p>
+
+<figure>
+  <img src="images/4-syntax-tree.png" alt="The Syntax tree tab showing a Binary node with operator minus, whose left side is a Binary node with operator plus." />
+  <figcaption>The syntax tree for <code>10 + 1 - 1 * 4 / 2</code>, grouped by the precedence table.</figcaption>
+</figure>
+
+<p>The parse tree shows every rule the input matched. The syntax tree is the version a program actually wants:</p>
+
+<pre><code>{
+  "type": "Binary",
+  "operator": "-",
+  "left": {
+    "type": "Binary",
+    "operator": "+",
+    "left": "10",
+    "right": "1"
+  },
+  "right": {
+    "type": "Binary",
+    "operator": "/",
+    "left": {
+      "type": "Binary",
+      "operator": "*",
+      "left": "1",
+      "right": "4"
+    },
+    "right": "2"
+  }
+}</code></pre>
+
+<p>That's <code>(10 + 1) - ((1 * 4) / 2)</code>. Brackets and spaces are gone because the shape of the tree already
+says how things group. Operators become <code>Binary</code> nodes with an <code>operator</code>, a <code>left</code> and a
+<code>right</code>. A minus sign in front becomes a <code>Unary</code> node with an <code>operand</code>. Numbers stay as text.</p>
+
+<p>These are the default names. The <span class="ui">Syntax tree</span> section of the Notes dialog lets you choose your own,
+but the defaults suit a calculator.</p>
+
+<h2><span class="step">6</span>Export a parser</h2>
+
+<ol>
+  <li>Switch from the <span class="ui">Grammar</span> tab to <span class="ui">Generate</span>.</li>
+  <li>In <span class="ui">Parser generator export</span>, choose <span class="ui">Peggy</span> as the format.</li>
+  <li>Press <span class="ui">Download calculator.peggy</span>.</li>
+</ol>
+
+<figure>
+  <img src="images/5-export.png" alt="The Generate tab with the Parser generator export card, Peggy selected, two notes to check, and a Download calculator.peggy button." />
+  <figcaption>The export lists anything it had to approximate. Neither note affects this grammar.</figcaption>
+</figure>
+
+<p><a href="https://peggyjs.org/">Peggy</a> is a parser generator for JavaScript. It reads a <code>.peggy</code> grammar
+and writes a parser module. The exported grammar includes the precedence table, and its parser builds the same
+syntax tree you saw in step 5.</p>
+
+<h2><span class="step">7</span>Generate the parser</h2>
+
+<p>Make a folder for the project, move <code>calculator.peggy</code> into it, and run:</p>
+
+<pre><code>npm init -y
+npm install peggy
+npx peggy --format es -o calculator.mjs calculator.peggy</code></pre>
+
+<p>This writes <code>calculator.mjs</code>, a JavaScript module with a <code>parse</code> function. It's plain
+generated code, so you won't need Peggy again unless you change the grammar.</p>
+
+<h2><span class="step">8</span>Write the evaluator</h2>
+
+<p>Create <code>calc.mjs</code> in the same folder:</p>
+
+<pre><code>import { parse } from './calculator.mjs';
+
+// Walk the syntax tree and work out its value.
+function evaluate(node) {
+  // A number is just its text, such as "10" or "3.14".
+  if (typeof node === 'string') return Number(node);
+
+  switch (node.type) {
+    case 'Unary':
+      return -evaluate(node.operand);
+    case 'Binary': {
+      const left = evaluate(node.left);
+      const right = evaluate(node.right);
+      switch (node.operator) {
+        case '+': return left + right;
+        case '-': return left - right;
+        case '*': return left * right;
+        case '/':
+          if (right === 0) throw new Error('Division by zero');
+          return left / right;
+      }
+    }
+  }
+  throw new Error(`Unknown node: ${JSON.stringify(node)}`);
+}
+
+const input = process.argv.slice(2).join(' ');
+try {
+  console.log(evaluate(parse(input)));
+} catch (e) {
+  // Peggy's syntax errors say where the input went wrong.
+  const where = e.location ? ` (column ${e.location.start.column})` : '';
+  console.error(`Error${where}: ${e.message}`);
+  process.exit(1);
+}</code></pre>
+
+<p><code>evaluate</code> mirrors the tree. A string is a number, so convert it. A <code>Unary</code> node negates its operand.
+A <code>Binary</code> node evaluates both sides, then applies its operator. Because the parser has already sorted
+out precedence, the evaluator doesn't need to know about it.</p>
+
+<p>Notice that it never uses JavaScript's <code>eval</code>. The parser only accepts what the grammar allows, so
+there's no way for input to run code. The language does exactly what you defined and nothing more.</p>
+
+<h2><span class="step">9</span>Run it</h2>
+
+<pre><code>node calc.mjs "10 + 1 - 1 * 4 / 2"</code></pre>
+
+<p>It prints <code>9</code>. Some more to try:</p>
+
+<table>
+  <tr><th>Input</th><th>Output</th></tr>
+  <tr><td><code>2 * (3 + 4)</code></td><td><code>14</code></td></tr>
+  <tr><td><code>-3 * -2</code></td><td><code>6</code></td></tr>
+  <tr><td><code>7 / 2</code></td><td><code>3.5</code></td></tr>
+  <tr><td><code>1.5 + 2.25</code></td><td><code>3.75</code></td></tr>
+  <tr><td><code>10 - 2 - 3</code></td><td><code>5</code></td></tr>
+  <tr><td><code>10 +</code></td><td><code>Error (column 5): Expected &quot;(&quot;, &quot;-&quot;, [0-9], or [\t-\n\r ] but end of input found.</code></td></tr>
+  <tr><td><code>4 / (2 - 2)</code></td><td><code>Error: Division by zero</code></td></tr>
+</table>
+
+<p>Invalid input gets an error that says where it went wrong, and the evaluator catches division by zero itself.</p>
+
+<h2>Where to go next</h2>
+
+<p>The four additions below build on each other, starting from the calculator as it is after step 9. Each one follows
+the same loop: edit the grammar, add tests, adjust the notes, check the syntax tree, then export, regenerate the parser
+and update the evaluator. The finished evaluator is at the end of this section.</p>
+
+<h3>Add a power operator</h3>
+<p>Try adding <code>^</code>, so <code>2 ^ 3</code> is 8:</p>
+<ol>
+  <li>Add <code>| expression "^" expression</code> as another alternative of <code>expression</code>.</li>
+  <li>Change the "unknown operator" test to <span class="ui">should pass</span>.</li>
+  <li>In the Notes dialog, press <span class="ui">Add level</span>, type <code>^</code>, set Kind to <span class="ui">infix</span>
+    and Grouping to <span class="ui">right</span>, and move it to the top. Right grouping makes <code>2 ^ 3 ^ 2</code>
+    mean <code>2 ^ (3 ^ 2)</code>, which is 512, as in maths. Being above the minus sign makes <code>-2 ^ 2</code>
+    equal -4.</li>
+  <li>Export again, regenerate the parser, and add <code>case '^': return left ** right;</code> to the evaluator.</li>
+</ol>
+
+<h3>Add functions</h3>
+<p>Next, <code>sqrt(16)</code> should give 4.</p>
+<ol>
+  <li>Add a rule for names at the end of the grammar:
+<pre><code>/* A letter or underscore, then letters, digits and underscores: x, price, sqrt */
+name ::= [a-zA-Z_] [a-zA-Z_0-9]*</code></pre>
+  </li>
+  <li>Add it to the lexical line, so it reads <code>@lexical number name</code>. Like a number, a name is a single
+    token, and spaces aren't allowed inside it.</li>
+  <li>Add <code>| name "(" expression ")"</code> as another alternative of <code>expression</code>, just above
+    <code>| number</code>.</li>
+  <li>Save two tests: <code>sqrt(16)</code> (should pass) and <code>sqrt 16</code> (should fail, because a
+    function needs brackets).</li>
+  <li>Open <span class="ui">Notes</span> on the <code>expression</code> card again. Under <span class="ui">Syntax tree</span>,
+    find the box for <code>name "(" expression ")"</code>. Set <span class="ui">Node</span> to <code>Call</code>. In
+    its Part/Field table, give <code>name</code> the field <code>function</code> and <code>expression</code> the field
+    <code>argument</code>. Leave the brackets blank, so they're dropped.</li>
+</ol>
+<p>The syntax tree for <code>sqrt(16)</code> is now <code>{ "type": "Call", "function": "sqrt", "argument": "16" }</code>.
+Without the note it would be a generic <code>expression</code> node with a list of children, which is harder to work with.</p>
+<p>In the evaluator, add a table of functions above <code>evaluate</code>, and a case for <code>Call</code>:</p>
+<pre><code>const functions = { sqrt: Math.sqrt, abs: Math.abs, round: Math.round };
+
+    case 'Call':
+      if (!Object.hasOwn(functions, node.function)) throw new Error(`Unknown function: ${node.function}`);
+      return functions[node.function](evaluate(node.argument));</code></pre>
+<p>The grammar accepts any name followed by brackets. Which names mean something is up to the evaluator, and
+<code>tan(1)</code> gets "Unknown function: tan". <code>Object.hasOwn</code> makes sure only names in the table count.
+A plain <code>functions[node.function]</code> would also find <code>constructor</code>, which every JavaScript object has.</p>
+
+<h3>Add variables</h3>
+<p>Now let expressions use names, as in <code>price * quantity</code>, with the values given on the command line.</p>
+<ol>
+  <li>Add <code>| name</code> as the last alternative of <code>expression</code>. The <code>name</code> rule is already
+    there from the previous step.</li>
+  <li>Save <code>price * quantity</code> as a test (should pass).</li>
+  <li>In the Notes dialog, find the box for <code>name</code>. Set <span class="ui">Node</span> to <code>Variable</code>
+    and give <code>name</code> the field <code>name</code>. Without this, a variable would be plain text in the tree,
+    just like a number, and the evaluator couldn't tell <code>x</code> from <code>4</code>.</li>
+</ol>
+<p>In the evaluator, give <code>evaluate</code> a second parameter, <code>vars</code>, and pass it on in every call
+to <code>evaluate</code> inside it. Then add a case for <code>Variable</code>:</p>
+<pre><code>    case 'Variable':
+      if (!Object.hasOwn(vars, node.name)) throw new Error(`Unknown variable: ${node.name}`);
+      return vars[node.name];</code></pre>
+<p>And read the variables from the command line. Arguments such as <code>price=2.5</code> set a variable, and the rest is the input:</p>
+<pre><code>const vars = {};
+const words = [];
+for (const arg of process.argv.slice(2)) {
+  const m = /^([a-zA-Z_][a-zA-Z_0-9]*)=(-?[0-9.]+)$/.exec(arg);
+  if (m) vars[m[1]] = Number(m[2]);
+  else words.push(arg);
+}</code></pre>
+<p>Then call <code>evaluate(parse(words.join(' ')), vars)</code>. Now
+<code>node calc.mjs "price * quantity" price=2.5 quantity=4</code> prints 10.</p>
+
+<h3>Add statements</h3>
+<p>Last, let the input set its own variables: <code>x = 4; x * 2</code> should give 8.</p>
+<ol>
+  <li>Add two rules near the top of the grammar:
+<pre><code>program ::= statement (";" statement)*
+
+statement ::= name "=" expression
+            | expression</code></pre>
+  </li>
+  <li>Change <code>@start expression</code> to <code>@start program</code>. A whole input is now one or more statements
+    separated by semicolons. A single expression still counts, so all the earlier tests keep passing.</li>
+  <li>Save some tests: <code>x = 4; x * 2</code> and <code>width = 3; height = 4; sqrt(width ^ 2 + height ^ 2)</code>
+    (should pass), <code>4 = x</code> (should fail, you can only assign to a name) and <code>x = 1;</code> (should fail,
+    there's nothing after the last semicolon).</li>
+  <li>Press <span class="ui">Notes</span> on the <code>statement</code> card. In the box for <code>name "=" expression</code>,
+    set <span class="ui">Node</span> to <code>Assign</code>, give <code>name</code> the field <code>name</code> and
+    <code>expression</code> the field <code>value</code>.</li>
+</ol>
+<p><code>program</code> needs no notes. <code>statement (";" statement)*</code> is a list, so by default the syntax tree
+gives <code>{ "type": "program", "items": [...] }</code> with one entry per statement, and a single statement passes
+straight through as itself.</p>
+<p>The evaluator needs two more cases. Assignments go into the same <code>vars</code> as the command-line values:</p>
+<pre><code>    case 'program': {
+      // Several statements: run them in order, keep the last value.
+      let value;
+      for (const statement of node.items) value = evaluate(statement, vars);
+      return value;
+    }
+    case 'Assign':
+      vars[node.name] = evaluate(node.value, vars);
+      return vars[node.name];</code></pre>
+
+<h3>The finished evaluator</h3>
+<p>Here is <code>calc.mjs</code> with all four additions. It's also <a href="files/calc.mjs">here as a file</a>, along with
+the finished grammar (<a href="files/calculator.grammar.json">calculator.grammar.json</a>, to import), its Peggy export
+and the generated parser.</p>
+<pre><code>import { parse } from './calculator.mjs';
+
+const functions = { sqrt: Math.sqrt, abs: Math.abs, round: Math.round };
+
+// Walk the syntax tree and work out its value. vars holds the variables.
+function evaluate(node, vars) {
+  // A number is just its text, such as "10" or "3.14".
+  if (typeof node === 'string') return Number(node);
+
+  switch (node.type) {
+    case 'program': {
+      // Several statements: run them in order, keep the last value.
+      let value;
+      for (const statement of node.items) value = evaluate(statement, vars);
+      return value;
+    }
+    case 'Assign':
+      vars[node.name] = evaluate(node.value, vars);
+      return vars[node.name];
+    case 'Variable':
+      if (!Object.hasOwn(vars, node.name)) throw new Error(`Unknown variable: ${node.name}`);
+      return vars[node.name];
+    case 'Call':
+      if (!Object.hasOwn(functions, node.function)) throw new Error(`Unknown function: ${node.function}`);
+      return functions[node.function](evaluate(node.argument, vars));
+    case 'Unary':
+      return -evaluate(node.operand, vars);
+    case 'Binary': {
+      const left = evaluate(node.left, vars);
+      const right = evaluate(node.right, vars);
+      switch (node.operator) {
+        case '+': return left + right;
+        case '-': return left - right;
+        case '*': return left * right;
+        case '/':
+          if (right === 0) throw new Error('Division by zero');
+          return left / right;
+        case '^': return left ** right;
+      }
+    }
+  }
+  throw new Error(`Unknown node: ${JSON.stringify(node)}`);
+}
+
+// Arguments such as price=2.5 set variables. The rest is the input.
+const vars = {};
+const words = [];
+for (const arg of process.argv.slice(2)) {
+  const m = /^([a-zA-Z_][a-zA-Z_0-9]*)=(-?[0-9.]+)$/.exec(arg);
+  if (m) vars[m[1]] = Number(m[2]);
+  else words.push(arg);
+}
+
+try {
+  console.log(evaluate(parse(words.join(' ')), vars));
+} catch (e) {
+  // Peggy's syntax errors say where the input went wrong.
+  const where = e.location ? ` (column ${e.location.start.column})` : '';
+  console.error(`Error${where}: ${e.message}`);
+  process.exit(1);
+}</code></pre>
+
+<table>
+  <tr><th>Input</th><th>Output</th></tr>
+  <tr><td><code>2 ^ 3 ^ 2</code></td><td><code>512</code></td></tr>
+  <tr><td><code>sqrt(9) + abs(-2) * 3</code></td><td><code>9</code></td></tr>
+  <tr><td><code>"price * quantity" price=2.5 quantity=4</code></td><td><code>10</code></td></tr>
+  <tr><td><code>width = 3; height = 4; sqrt(width ^ 2 + height ^ 2)</code></td><td><code>5</code></td></tr>
+  <tr><td><code>tan(1)</code></td><td><code>Error: Unknown function: tan</code></td></tr>
+  <tr><td><code>y * 2</code></td><td><code>Error: Unknown variable: y</code></td></tr>
+</table>
+
+<p>Use <span class="ui">Export</span> in the workbench to save the grammar, its tests and its notes in one file,
+or <span class="ui">Share link</span> to send someone the whole thing as a link.</p>
+
+<h2>The cheap way</h2>
+
+<p>If all you want is a number out of <code>10 + 1 - 1 * 4 / 2</code>, JavaScript can already do it. It has its own
+parser for arithmetic, precedence included, and <code>eval</code> hands it a string. Save this as <code>calc-eval.mjs</code>:</p>
+
+<pre><code>console.log(eval(process.argv.slice(2).join(' ')));</code></pre>
+
+<p>Run <code>node calc-eval.mjs "10 + 1 - 1 * 4 / 2"</code> and it prints 9. One line, with no grammar, no parser and
+no tree. There are some catches, though.</p>
+
+<ul>
+  <li><strong>It runs any JavaScript, not only sums.</strong> <code>node calc-eval.mjs "process.env"</code> prints all your
+    environment variables, which often include passwords and API keys, and the input can do anything else Node can do.
+    If the input ever comes from someone else (a web form, a file, a chat message), that's a serious security hole.</li>
+  <li><strong>It's JavaScript's language, not yours.</strong> <code>^</code> is bitwise XOR, so <code>2 ^ 3</code> is 1, not 8.
+    <code>sqrt(16)</code> fails with "sqrt is not defined". <code>-2 ** 2</code> is a syntax error. You can't change any of it.</li>
+  <li><strong>The error messages are JavaScript's too.</strong> <code>10 +</code> gives "SyntaxError: Unexpected end of
+    input", with no column, written for a JavaScript programmer rather than whoever typed the sum.</li>
+</ul>
+
+<p>For a quick script where you're the only one typing the input, <code>eval</code> is fine. For input from other
+people, or a language that behaves the way you decide, the grammar is worth the extra half hour.</p>
+
+<h2>Further reading</h2>
+<ul>
+  <li><a href="https://github.com/gahrae/syntax-diagram-workbench">Syntax Diagram Workbench on GitHub</a>, including
+    the README's "From a grammar to a working language" section.</li>
+  <li><a href="https://peggyjs.org/documentation.html">Peggy documentation</a>.</li>
+  <li><a href="https://craftinginterpreters.com/">Crafting Interpreters</a> by Robert Nystrom, a free book that takes
+    the same ideas all the way to a full programming language.</li>
+</ul>
+
+</main>
+</body>
+</html>
