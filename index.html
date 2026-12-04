@@ -25,7 +25,7 @@
         <button id="btn-undo" title="Undo (Ctrl+Z in the editor)">Undo</button>
         <button id="btn-redo" title="Redo">Redo</button>
         <span class="sep"></span>
-        <button id="btn-import" title="Open a grammar file, or paste one in EBNF, ABNF, ISO EBNF, ANTLR or Peggy">Import</button>
+        <button id="btn-import" title="Open a grammar file or GitHub link, or paste one in EBNF, ABNF, ISO EBNF, ANTLR or Peggy">Import</button>
         <button id="btn-export" title="Save this grammar and its tests as a file">Export</button>
         <button id="btn-share" title="Copy a link that contains this grammar">Share link</button>
         <span class="sep"></span>
@@ -143,8 +143,16 @@
     <dialog id="import-dialog" class="help import">
       <form method="dialog"><button class="close" aria-label="Close">Close</button></form>
       <h2>Import a grammar</h2>
-      <p class="muted">Open a file or paste a grammar. W3C EBNF and exported <code>.grammar.json</code> files open as they are.
+      <p class="muted">Open a file, fetch one from GitHub or paste a grammar. W3C EBNF and exported <code>.grammar.json</code> files open as they are.
       ABNF, ISO EBNF, ANTLR 4 and Peggy grammars are converted to EBNF, and anything that can't be carried over is listed below.</p>
+      <div class="import-row import-catalog">
+        <label>Ready-made grammar <select id="import-catalog"><option value="">Choose one...</option></select></label>
+        <span id="import-catalog-note" class="muted"></span>
+      </div>
+      <form id="import-url-form" class="import-row import-url">
+        <label>GitHub link <input id="import-url" type="text" inputmode="url" placeholder="https://github.com/owner/repo/blob/main/grammar.g4" spellcheck="false" autocomplete="off" /></label>
+        <button id="btn-import-fetch" type="submit">Fetch</button>
+      </form>
       <div class="import-row">
         <button id="btn-import-file">Choose a file...</button>
         <label>Format <select id="import-format"></select></label>

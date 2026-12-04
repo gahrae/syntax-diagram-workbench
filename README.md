@@ -14,7 +14,7 @@ You can:
 - edit the diagrams directly (click a box, then insert, wrap, move or delete), and the text follows.
   The keyboard works too
 - view the same grammar as ISO EBNF, plain BNF and ABNF, on their own or side by side with the editor
-- import grammars written in ABNF, ISO EBNF, ANTLR 4 or Peggy
+- import grammars written in ABNF, ISO EBNF, ANTLR 4 or Peggy, from a file, pasted text or a GitHub link
 - test input against any rule, with a parse tree when it matches and a line and column when it doesn't
 - see the path a test input takes through the diagrams, or where it went wrong
 - get told when part of an input can be read in more than one way (an ambiguous grammar)
@@ -114,6 +114,141 @@ characters that are invisible or hard to type, such as `#x2028` (line separator)
 `()` empty, `[a-z]` / `[^"]` character sets, `.` any character, `a - b` a but not b,
 `&a` / `!a` followed by / not followed by a (consumes nothing).
 The Help button in the app covers the details.
+
+## Grammars to start from
+
+These public grammars have all been checked and import successfully. Most come in with notes about what was approximated.
+In the app, press **Import** and pick one from **Ready-made grammar**, or paste any GitHub file link into
+**GitHub link** and press **Fetch**. Check what was fetched, then press **Import**.
+An ANTLR parser grammar brings its lexer with it: the lexer is fetched from the same folder, so you only
+need the parser's link. Many of the ANTLR grammars are large, and they show the conversion notes at the top.
+
+<!-- catalog:start (generated from src/grammar/catalog.ts by npm run catalog:readme) -->
+### Languages
+
+**General purpose**
+
+- [Ada 2012](https://github.com/antlr/grammars-v4/blob/master/ada/ada2012/AdaParser.g4) (ANTLR 4)
+- [C](https://github.com/antlr/grammars-v4/blob/master/c/CParser.g4) (ANTLR 4): C11
+- [C#](https://github.com/antlr/grammars-v4/blob/master/csharp/v8-spec/CSharpParser.g4) (ANTLR 4): C# 8, written from the language spec
+- [C++](https://github.com/antlr/grammars-v4/blob/master/cpp/CPP23Parser.g4) (ANTLR 4): C++23. The C++14 and C++20 grammars are in the same folder
+- [COBOL 85](https://github.com/antlr/grammars-v4/blob/master/cobol85/Cobol85.g4) (ANTLR 4): over 1,100 rules
+- [Dart](https://github.com/antlr/grammars-v4/blob/master/dart2/Dart2Parser.g4) (ANTLR 4)
+- [Elixir](https://github.com/antlr/grammars-v4/blob/master/elixir/ElixirParser.g4) (ANTLR 4)
+- [Erlang](https://github.com/antlr/grammars-v4/blob/master/erlang/Erlang.g4) (ANTLR 4)
+- [Fortran 90](https://github.com/antlr/grammars-v4/blob/master/fortran/fortran90/Fortran90Parser.g4) (ANTLR 4)
+- [Go](https://github.com/antlr/grammars-v4/blob/master/golang/GoParser.g4) (ANTLR 4)
+- [Haskell](https://github.com/antlr/grammars-v4/blob/master/haskell/HaskellParser.g4) (ANTLR 4)
+- [Java](https://github.com/antlr/grammars-v4/blob/master/java/java/JavaParser.g4) (ANTLR 4)
+- [JavaScript](https://github.com/antlr/grammars-v4/blob/master/javascript/javascript/JavaScriptParser.g4) (ANTLR 4)
+- [JavaScript](https://github.com/peggyjs/peggy/blob/main/examples/javascript.pegjs) (Peggy): ES5 in a single file
+- [Kotlin](https://github.com/antlr/grammars-v4/blob/master/kotlin/kotlin/KotlinParser.g4) (ANTLR 4): brings in the lexer and its Unicode classes
+- [MATLAB](https://github.com/antlr/grammars-v4/blob/master/matlab/matlab.g4) (ANTLR 4)
+- [Objective-C](https://github.com/antlr/grammars-v4/blob/master/objc/ObjectiveCParser.g4) (ANTLR 4)
+- [Pascal](https://github.com/antlr/grammars-v4/blob/master/pascal/pascal.g4) (ANTLR 4)
+- [PHP](https://github.com/antlr/grammars-v4/blob/master/php/PhpParser.g4) (ANTLR 4)
+- [Python 3](https://github.com/antlr/grammars-v4/blob/master/python/python3/Python3Parser.g4) (ANTLR 4): INDENT and DEDENT come from code in the original lexer, so they show as undefined
+- [R](https://github.com/antlr/grammars-v4/blob/master/r/R.g4) (ANTLR 4)
+- [Ruby](https://github.com/antlr/grammars-v4/blob/master/ruby/RubyParser.g4) (ANTLR 4)
+- [Rust](https://github.com/antlr/grammars-v4/blob/master/rust/RustParser.g4) (ANTLR 4)
+- [Solidity](https://github.com/antlr/grammars-v4/blob/master/solidity/SolidityParser.g4) (ANTLR 4): Ethereum smart contracts
+- [Swift 5](https://github.com/antlr/grammars-v4/blob/master/swift/swift5/Swift5Parser.g4) (ANTLR 4)
+- [TypeScript](https://github.com/antlr/grammars-v4/blob/master/javascript/typescript/TypeScriptParser.g4) (ANTLR 4)
+- [Zig](https://github.com/antlr/grammars-v4/blob/master/zig/ZigParser.g4) (ANTLR 4)
+
+**BASIC**
+
+- [Full BASIC](https://github.com/antlr/grammars-v4/blob/master/basic/fullbasic/FullBASICParser.g4) (ANTLR 4): ANSI X3.113, about 700 rules
+- [jvmBasic](https://github.com/antlr/grammars-v4/blob/master/basic/jvmBasic/jvmBasic.g4) (ANTLR 4): a classic line-numbered BASIC
+- [Minimal BASIC](https://github.com/antlr/grammars-v4/blob/master/basic/minimalbasic/MinimalBasicParser.g4) (ANTLR 4): the ECMA-55 standard
+- [Tiny BASIC](https://github.com/antlr/grammars-v4/blob/master/tinybasic/tinybasic.g4) (ANTLR 4): 17 rules, small enough to see all at once
+- [VBA 7.1](https://github.com/antlr/grammars-v4/blob/master/vba/vba7_1/vbaParser.g4) (ANTLR 4)
+- [Visual Basic 6](https://github.com/antlr/grammars-v4/blob/master/vb6/VisualBasic6Parser.g4) (ANTLR 4)
+
+**Small enough to read through**
+
+- [Arithmetic](https://github.com/peggyjs/peggy/blob/main/examples/arithmetics.pegjs) (Peggy): a tiny expression grammar
+- [Clojure](https://github.com/antlr/grammars-v4/blob/master/clojure/Clojure.g4) (ANTLR 4)
+- [Lisp](https://github.com/antlr/grammars-v4/blob/master/lisp/lisp.g4) (ANTLR 4): 9 rules
+- [Logo](https://github.com/antlr/grammars-v4/blob/master/logo/logo/logo.g4) (ANTLR 4)
+- [Lua](https://github.com/antlr/grammars-v4/blob/master/lua/LuaParser.g4) (ANTLR 4): a good first try with a real language
+- [Prolog](https://github.com/antlr/grammars-v4/blob/master/prolog/prolog.g4) (ANTLR 4)
+- [S-expressions](https://github.com/antlr/grammars-v4/blob/master/sexpression/sexpression.g4) (ANTLR 4)
+- [Smalltalk](https://github.com/antlr/grammars-v4/blob/master/smalltalk/Smalltalk.g4) (ANTLR 4)
+- [Tcl](https://github.com/antlr/grammars-v4/blob/master/tcl/TclParser.g4) (ANTLR 4)
+
+**Queries, databases and build tools**
+
+- [awk](https://github.com/antlr/grammars-v4/blob/master/awk/awkParser.g4) (ANTLR 4)
+- [CMake](https://github.com/antlr/grammars-v4/blob/master/cmake/CMake.g4) (ANTLR 4)
+- [Cypher](https://github.com/antlr/grammars-v4/blob/master/cypher/CypherParser.g4) (ANTLR 4): the Neo4j graph query language
+- [GraphQL](https://github.com/antlr/grammars-v4/blob/master/graphql/GraphQL.g4) (ANTLR 4)
+- [Makefile](https://github.com/antlr/grammars-v4/blob/master/makefile/makefile.g4) (ANTLR 4)
+- [MySQL](https://github.com/antlr/grammars-v4/blob/master/sql/mysql/Positive-Technologies/MySqlParser.g4) (ANTLR 4): very large
+- [PL/SQL](https://github.com/antlr/grammars-v4/blob/master/sql/plsql/PlSqlParser.g4) (ANTLR 4): Oracle. The largest here, at over 3,700 rules
+- [PostgreSQL](https://github.com/antlr/grammars-v4/blob/master/sql/postgresql/PostgreSQLParser.g4) (ANTLR 4): very large
+- [PromQL](https://github.com/antlr/grammars-v4/blob/master/promql/PromQLParser.g4) (ANTLR 4): Prometheus queries
+- [SPARQL](https://github.com/antlr/grammars-v4/blob/master/sparql/SparqlParser.g4) (ANTLR 4): RDF queries
+- [SQLite](https://github.com/antlr/grammars-v4/blob/master/sql/sqlite/SQLiteParser.g4) (ANTLR 4)
+- [T-SQL](https://github.com/antlr/grammars-v4/blob/master/sql/tsql/TSqlParser.g4) (ANTLR 4): Microsoft SQL Server. Very large
+- [Terraform](https://github.com/antlr/grammars-v4/blob/master/terraform/terraform.g4) (ANTLR 4)
+- [XPath 3.1](https://github.com/antlr/grammars-v4/blob/master/xpath/xpath31/XPath31Parser.g4) (ANTLR 4)
+
+**Low-level and hardware**
+
+- [LLVM IR](https://github.com/antlr/grammars-v4/blob/master/llvm-ir/LLVMIR.g4) (ANTLR 4)
+- [Verilog](https://github.com/antlr/grammars-v4/blob/master/verilog/verilog/VerilogParser.g4) (ANTLR 4)
+- [WebAssembly text](https://github.com/antlr/grammars-v4/blob/master/wat/WatParser.g4) (ANTLR 4): the .wat format
+
+### Data formats
+
+**Everyday files**
+
+- [CSV](https://github.com/antlr/grammars-v4/blob/master/csv/CSV.g4) (ANTLR 4)
+- [HTTP messages](https://github.com/antlr/grammars-v4/blob/master/http/http.g4) (ANTLR 4)
+- [iCalendar](https://github.com/antlr/grammars-v4/blob/master/icalendar/ICalendar.g4) (ANTLR 4): calendar invites (.ics)
+- [ISO 8601 dates and times](https://github.com/antlr/grammars-v4/blob/master/iso8601/iso8601.g4) (ANTLR 4)
+- [Java .properties](https://github.com/antlr/grammars-v4/blob/master/properties/PropertiesParser.g4) (ANTLR 4)
+- [JSON](https://github.com/antlr/grammars-v4/blob/master/json/JSON.g4) (ANTLR 4)
+- [JSON](https://github.com/peggyjs/peggy/blob/main/examples/json.pegjs) (Peggy)
+- [JSON5](https://github.com/antlr/grammars-v4/blob/master/json5/JSON5.g4) (ANTLR 4): JSON with comments and trailing commas
+- [Semantic versions](https://github.com/peggyjs/peggy/blob/main/examples/semver.peggy) (Peggy): version strings such as `1.2.3-beta+build`
+- [TOML](https://github.com/toml-lang/toml/blob/main/toml.abnf) (ABNF): the official grammar from the TOML project
+- [TOML](https://github.com/antlr/grammars-v4/blob/master/toml/TomlParser.g4) (ANTLR 4)
+- [URLs](https://github.com/antlr/grammars-v4/blob/master/url/url.g4) (ANTLR 4)
+- [XML](https://github.com/antlr/grammars-v4/blob/master/xml/XMLParser.g4) (ANTLR 4)
+- [XML](https://github.com/peggyjs/peggy/blob/main/examples/xml.peggy) (Peggy)
+
+**Schemas and serialisation**
+
+- [Cap'n Proto](https://github.com/antlr/grammars-v4/blob/master/capnproto/CapnProto.g4) (ANTLR 4)
+- [FlatBuffers](https://github.com/antlr/grammars-v4/blob/master/flatbuffers/FlatBuffers.g4) (ANTLR 4)
+- [Protocol Buffers 3](https://github.com/antlr/grammars-v4/blob/master/protobuf/protobuf3/Protobuf3.g4) (ANTLR 4)
+- [Thrift](https://github.com/antlr/grammars-v4/blob/master/thrift/Thrift.g4) (ANTLR 4)
+
+**Diagrams as text**
+
+- [D2](https://github.com/antlr/grammars-v4/blob/master/d2/D2.g4) (ANTLR 4)
+- [Graphviz DOT](https://github.com/antlr/grammars-v4/blob/master/dot/DOT.g4) (ANTLR 4)
+- [Mermaid](https://github.com/antlr/grammars-v4/blob/master/mermaid/mermaidParser.g4) (ANTLR 4)
+- [PlantUML](https://github.com/antlr/grammars-v4/blob/master/plantUML/PlantUMLParser.g4) (ANTLR 4)
+
+**Specialised**
+
+- [BibTeX](https://github.com/antlr/grammars-v4/blob/master/bibtex/BibTeXParser.g4) (ANTLR 4): bibliographies
+- [GEDCOM](https://github.com/antlr/grammars-v4/blob/master/gedcom/gedcom.g4) (ANTLR 4): family trees
+- [PGN](https://github.com/antlr/grammars-v4/blob/master/pgn/PGN.g4) (ANTLR 4): recorded chess games
+- [SMILES](https://github.com/antlr/grammars-v4/blob/master/smiles/smiles.g4) (ANTLR 4): chemical structures written as text
+- [WKT](https://github.com/antlr/grammars-v4/blob/master/wkt/wktParser.g4) (ANTLR 4): map geometry
+
+<!-- catalog:end -->
+
+More ANTLR grammars, for hundreds of languages and formats, are in
+[antlr/grammars-v4](https://github.com/antlr/grammars-v4). Open a language's folder and use the link to its
+parser file.
+
+Grammars printed in standards, such as the ABNF in RFCs or the EBNF in W3C specifications, can't be
+fetched by link because they sit inside web pages. Copy the grammar text and paste it into the Import dialog.
 
 ## Language notes
 

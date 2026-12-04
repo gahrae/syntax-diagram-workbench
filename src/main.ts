@@ -1316,10 +1316,95 @@ ${body}
     $('#btn-import-file').addEventListener('click', () => $<HTMLInputElement>('#file-input').click());
     $('#btn-import-go').addEventListener('click', () => this.runImport());
     $('#import-text').addEventListener('input', () => ($('#import-messages').innerHTML = ''));
+    $('#import-url-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      void this.fetchFromGithub();
+    });
+    // a link typed by hand no longer matches the ready-made grammar picked
+    $('#import-url').addEventListener('input', () => this.showCatalogEntry(null));
+    $('#import-catalog').addEventListener('change', () => void this.pickFromCatalog());
+  }
+
+  /** Fill the Ready-made grammar list the first time the dialog opens. */
+  async loadCatalog() {
+    const sel = $<HTMLSelectElement>('#import-catalog');
+    if (sel.options.length > 1) return;
+    const { CATALOG, FORMAT_LABELS } = await import('./grammar/catalog');
+    if (sel.options.length > 1) return;
+    sel.insertAdjacentHTML(
+      'beforeend',
+      CATALOG.map(
+        (g) =>
+          `<optgroup label="${esc(g.section)}: ${esc(g.title)}">` +
+          g.entries.map((e) => `<option value="${esc(e.url)}">${esc(e.name)} (${esc(FORMAT_LABELS[e.format])})</option>`).join('') +
+          '</optgroup>',
+      ).join(''),
+    );
+  }
+
+  /** Show which ready-made grammar is chosen, and its note, or clear both. */
+  showCatalogEntry(entry: { url: string; note?: string } | null) {
+    $<HTMLSelectElement>('#import-catalog').value = entry?.url ?? '';
+    const note = entry?.note ?? '';
+    $('#import-catalog-note').textContent = note && note[0].toUpperCase() + note.slice(1) + '.';
+  }
+
+  /** Fetch the grammar chosen in the Ready-made grammar list. */
+  async pickFromCatalog() {
+    const url = $<HTMLSelectElement>('#import-catalog').value;
+    if (!url) return this.showCatalogEntry(null);
+    const { CATALOG } = await import('./grammar/catalog');
+    const entry = CATALOG.flatMap((g) => g.entries).find((e) => e.url === url);
+    if (!entry) return;
+    this.showCatalogEntry(entry);
+    $<HTMLInputElement>('#import-url').value = url;
+    await this.fetchFromGithub(entry.name);
+  }
+
+  /** Counts fetches, so a slow answer from GitHub can't overwrite a later one or a reopened dialog. */
+  private importFetch = 0;
+
+  /** Fetch the grammar a GitHub link points at and show it in the Import dialog, ready to import. */
+  async fetchFromGithub(name?: string) {
+    const url = $<HTMLInputElement>('#import-url').value;
+    const msgs = $('#import-messages');
+    const btn = $<HTMLButtonElement>('#btn-import-fetch');
+    const id = ++this.importFetch;
+    msgs.innerHTML = '<p class="muted">Fetching from GitHub...</p>';
+    btn.disabled = true;
+    try {
+      // the fetch code is loaded on first use, so allow for the app's own server not answering either
+      const slow = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 15_000));
+      const [{ fetchGithubGrammar }, { detectFormat }] = await Promise.race([Promise.all([import('./grammar/github'), this.importers()]), slow]);
+      const res = await fetchGithubGrammar(url);
+      if (id !== this.importFetch) return;
+      if ('error' in res) {
+        msgs.innerHTML = `<p class="error">${esc(res.error)}</p>`;
+        return;
+      }
+      $<HTMLTextAreaElement>('#import-text').value = res.text;
+      $<HTMLInputElement>('#import-name').value = name ?? res.fileName.replace(/\.[^.]+$/, '').replace(/\.(iso)$/i, '');
+      $<HTMLSelectElement>('#import-format').value = detectFormat(res.fileName, res.text);
+      const also = res.files.length > 1 ? ` with ${res.files.slice(1).map(esc).join(', ')} from the same folder` : '';
+      const missing = res.missing.length ? ` It names ${res.missing.map(esc).join(', ')}, which couldn't be found, so rules from there will show as undefined.` : '';
+      msgs.innerHTML = `<p class="muted">Fetched ${esc(res.fileName)}${also}. Check the format, then press Import.${missing}</p>`;
+    } catch (e) {
+      if (id === this.importFetch)
+        msgs.innerHTML = (e as Error).message === 'timeout'
+          ? "<p class=\"error\">The importer didn't load. If you're running the app with npm run dev, check that the server is still running, then reload the page.</p>"
+          : '<p class="error">Something went wrong while fetching that file. Try again, or open it on GitHub and paste it below.</p>';
+    } finally {
+      if (id === this.importFetch) btn.disabled = false;
+    }
   }
 
   openImport() {
     void this.importers();
+    this.importFetch++;
+    $<HTMLButtonElement>('#btn-import-fetch').disabled = false;
+    $<HTMLInputElement>('#import-url').value = '';
+    void this.loadCatalog();
+    this.showCatalogEntry(null);
     $<HTMLTextAreaElement>('#import-text').value = '';
     $<HTMLInputElement>('#import-name').value = '';
     $<HTMLSelectElement>('#import-format').value = 'auto';
@@ -1352,7 +1437,9 @@ ${body}
     const text = $<HTMLTextAreaElement>('#import-text').value;
     const msgs = $('#import-messages');
     if (!text.trim()) {
-      msgs.innerHTML = '<p class="error">Paste a grammar or choose a file first.</p>';
+      msgs.innerHTML = $<HTMLInputElement>('#import-url').value.trim()
+        ? '<p class="error">Press Fetch to load the grammar from that link first.</p>'
+        : '<p class="error">Paste a grammar, fetch one from GitHub or choose a file first.</p>';
       return;
     }
     let fmt = $<HTMLSelectElement>('#import-format').value as ImportFormat | 'ebnf' | 'auto';

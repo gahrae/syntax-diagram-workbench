@@ -163,6 +163,11 @@ a little differently from this one, so test the generated parser before relying 
 <p>Import opens a file or pasted text. Besides this tool's own EBNF and exported files, it converts ABNF (RFC 5234),
 ISO 14977 EBNF, ANTLR 4 and Peggy (PEG.js) grammars. Parts that have no equivalent here, such as actions and
 predicates, are dropped, and the converted grammar starts with a note saying what changed.</p>
+<p><strong>Ready-made grammar</strong> lists grammars for about 80 languages and data formats that are known to import.
+Pick one and it's fetched from GitHub straight away.</p>
+<p>To bring in a grammar from GitHub, paste a link to the file (not its folder) and press Fetch. The grammar appears
+in the box so you can check it before pressing Import. When an ANTLR parser grammar names its lexer
+(<code>tokenVocab</code>) or imports other grammars, those files are fetched from the same folder too.</p>
 
 <h3>Saving and sharing</h3>
 <p>Grammars are saved in this browser automatically. Use Export to save a file, Import to open one,

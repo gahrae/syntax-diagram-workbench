@@ -1155,6 +1155,23 @@ button.primary {
   gap: 10px;
   margin: 10px 0;
 }
+.import-catalog select {
+  max-width: 100%;
+}
+#import-catalog-note {
+  font-size: 13px;
+}
+.import-url label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.import-url input {
+  flex: 1;
+  min-width: 0;
+}
 dialog.import textarea {
   width: 100%;
   font-family: var(--mono);
