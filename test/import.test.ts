@@ -160,6 +160,20 @@ LINE_COMMENT : '//' ~[\\r\\n]* -> channel(HIDDEN) ;
     expect(notes.some((n) => /Actions/.test(n))).toBe(true);
     expect(notes.some((n) => /predicates/.test(n))).toBe(true);
   });
+  test('groups that start with options or a bare colon', () => {
+    const { ok, notes } = load('antlr', "grammar G;\ns : 'if' (: 'else' 'x')? (options { greedy = false; } : 'y')* ;\noptionsList : 'o' ;");
+    expect(ok('if')).toBe(true);
+    expect(ok('ifelsexyy')).toBe(true);
+    expect(ok('o', 'optionsList')).toBe(true);
+    expect(notes.some((n) => /Options on a group/.test(n))).toBe(true);
+  });
+  test('~ on token names in a parser rule', () => {
+    const { ok, notes } = load('antlr', "grammar G;\nhchar : ~(NL | GT) ;\nNL : '\\n' ;\nGT : '>' ;");
+    expect(ok('a')).toBe(true);
+    expect(ok('>')).toBe(false);
+    expect(ok('\n')).toBe(false);
+    expect(notes.some((n) => /any one token except/.test(n))).toBe(true);
+  });
   test('reports a missing semicolon', () => {
     const r = importGrammar('grammar G;\na : b\nb : C ;', 'antlr');
     expect(r.grammar).toBeNull();

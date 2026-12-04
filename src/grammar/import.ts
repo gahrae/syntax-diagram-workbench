@@ -714,6 +714,20 @@ function importAntlr(src: string, notes: Notes): Grammar {
       return null;
     }
     if (tok('(')) {
+      // a group may start with its own options, as in ( options { greedy = false; } : ... ) or just ( : ... )
+      const back = sc.pos;
+      let hasOptions = false;
+      if (sc.at('options')) {
+        sc.pos += 'options'.length;
+        sc.skip();
+        if (sc.at('{')) {
+          action();
+          hasOptions = tok(':');
+        }
+        if (hasOptions) notes.add('Options on a group, as in ( options { ... } : ... ), were ignored.');
+        else sc.pos = back;
+      }
+      if (!hasOptions) tok(':');
       const e = alternatives();
       need(')');
       return e;
@@ -759,8 +773,10 @@ function importAntlr(src: string, notes: Notes): Grammar {
     };
     if (e.k === 'class') return { ...e, neg: !e.neg };
     const parts = (e.k === 'alt' ? e.items : [e]).map(single);
-    if (parts.some((p) => !p)) sc.fail('"~" only works on characters and sets here');
-    return cls(parts.flat() as Range[], true);
+    if (parts.every((p) => p)) return cls(parts.flat() as Range[], true);
+    // "any token except these", as in a parser rule's ~(A | B). There are no tokens here, only characters.
+    notes.add('"~" on token names (such as ~(A | B) in a parser rule) means "any one token except these" in ANTLR. Here it became "one character that doesn\'t start any of them", because this tool reads characters rather than tokens.');
+    return seq({ k: 'look', e, neg: true }, { k: 'any' });
   };
 
   const rules: Rule[] = [];
