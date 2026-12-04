@@ -65,6 +65,8 @@ add an alternative, make it optional or repeated, move it, or delete it.</p>
   <tr><td><kbd>Enter</kbd></td><td>edit the selection as text</td></tr>
   <tr><td><kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd></td><td>move the selection earlier or later</td></tr>
   <tr><td><kbd>Delete</kbd>, <kbd>Esc</kbd></td><td>delete the selection, or clear it</td></tr>
+  <tr><td><kbd>O</kbd></td><td>open the rule the selected box refers to (double-clicking the box does the same)</td></tr>
+  <tr><td><kbd>B</kbd></td><td>go back to the box you opened it from</td></tr>
   <tr><td><kbd>M</kbd></td><td>open the rule map</td></tr>
 </table>
 

@@ -59,6 +59,14 @@ class App {
   parsed: ParseResult = { errors: [], ruleOffsets: {} };
   grammar: Grammar | undefined;
   selected: Selection | null = null;
+  /** Where Open (or a double-click) came from, most recent last, so B can go back. Kept by name, as indexes shift. */
+  trail: { name: string; path: Path }[] = [];
+  /**
+   * The last diagram part clicked, when and where, to spot a double-click. The browser can't: the first
+   * click redraws the diagram, and opens the editing panel above it, which moves the diagram down, so the
+   * second click lands on something else.
+   */
+  private lastClick: { sel: Selection; time: number; x: number; y: number } | null = null;
   view: View = 'grammar';
   notation: Notation = 'ebnf';
   /** Notation shown next to the editor, or null when the comparison is hidden. */
@@ -145,6 +153,7 @@ class App {
     this.store.save();
     const doc = this.store.current;
     this.selected = null;
+    this.trail = [];
     this.renaming = null;
     this.editor.setText(doc.source);
     this.reparse();
@@ -741,6 +750,13 @@ ${body}
     const card = document.querySelector<HTMLElement>(`.rule-card[data-rule="${CSS.escape(name)}"]`);
     if (!card) return;
     card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    this.flashCard(name);
+  }
+
+  /** Briefly highlight a rule's card, to show where a jump landed. */
+  flashCard(name: string) {
+    const card = document.querySelector<HTMLElement>(`.rule-card[data-rule="${CSS.escape(name)}"]`);
+    if (!card) return;
     card.classList.remove('flash');
     void card.offsetWidth;
     card.classList.add('flash');
@@ -795,7 +811,9 @@ ${body}
       const node = target.closest<SVGGElement>('[data-path]');
       if (node && card) {
         const p = node.getAttribute('data-path')!;
-        this.select({ rule: Number(card.dataset.index), path: p === '' ? [] : p.split('.').map(Number) });
+        const sel = { rule: Number(card.dataset.index), path: p === '' ? [] : p.split('.').map(Number) };
+        this.lastClick = { sel, time: e.timeStamp, x: (e as MouseEvent).clientX, y: (e as MouseEvent).clientY };
+        this.select(sel);
         return;
       }
       if (target.closest('.rule-head') || target.closest('form')) return;
@@ -803,11 +821,26 @@ ${body}
       if (card && this.smallScreen.matches) this.select({ rule: Number(card.dataset.index), path: [] });
       else this.select(null);
     });
-    host.addEventListener('dblclick', (e) => {
-      const node = (e.target as Element).closest('.nonterminal');
-      const name = node?.querySelector('text')?.textContent;
-      if (name) this.showRule(name);
-    });
+    // The second press of a double-click on a rule box opens that rule, wherever the box has moved to.
+    // That press and its click are swallowed, so they can't land on a button that moved under the pointer.
+    document.addEventListener(
+      'mousedown',
+      (e) => {
+        const last = this.lastClick;
+        this.lastClick = null;
+        if (!last || e.button !== 0 || e.timeStamp - last.time > 500 || Math.hypot(e.clientX - last.x, e.clientY - last.y) > 6) return;
+        if (!this.openRef(last.sel)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const swallow = (ev: Event) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+        };
+        document.addEventListener('click', swallow, { capture: true, once: true });
+        setTimeout(() => document.removeEventListener('click', swallow, { capture: true }), 1000);
+      },
+      { capture: true },
+    );
     host.addEventListener('submit', (e) => {
       e.preventDefault();
       const form = e.target as HTMLFormElement;
@@ -871,7 +904,17 @@ ${body}
         this.openMap();
         return;
       }
+      const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
+      if ((e.key === 'b' || e.key === 'B') && plain && this.trail.length) {
+        e.preventDefault();
+        this.goBack();
+        return;
+      }
       if (!this.selected) return;
+      if ((e.key === 'o' || e.key === 'O') && plain && this.openRef(this.selected)) {
+        e.preventDefault();
+        return;
+      }
       const nav = this.navigate(e);
       if (nav) {
         e.preventDefault();
@@ -958,6 +1001,32 @@ ${body}
         return go([]);
     }
     return false;
+  }
+
+  /** If the selection is a reference to a rule that exists, select that rule's whole diagram and remember where we were. */
+  openRef(sel: Selection): boolean {
+    const g = this.grammar;
+    const from = g?.rules[sel.rule];
+    const node = from && getAt(from.expr, sel.path);
+    if (!g || !from || node?.k !== 'ref') return false;
+    const to = g.rules.findIndex((r) => r.name === node.name);
+    if (to < 0) return false;
+    this.trail.push({ name: from.name, path: sel.path });
+    if (this.trail.length > 50) this.trail.shift();
+    this.select({ rule: to, path: [] });
+    this.flashCard(node.name);
+    return true;
+  }
+
+  /** Return to the reference that was last opened, or as close to it as still exists. */
+  goBack(): void {
+    const g = this.grammar;
+    const back = this.trail.pop();
+    if (!g || !back) return;
+    const i = g.rules.findIndex((r) => r.name === back.name);
+    if (i < 0) return this.goBack();
+    this.select({ rule: i, path: getAt(g.rules[i].expr, back.path) ? back.path : [] });
+    this.flashCard(back.name);
   }
 
   select(sel: Selection | null) {
@@ -1103,7 +1172,21 @@ ${body}
   // ---------------------------------------------------------------------------
   // Inspector
 
+  /**
+   * The editing panel sits above the diagrams, so when it grows or shrinks the diagrams would move up or
+   * down under the pointer. Scrolling them by the same amount keeps them still on screen: the panel then
+   * covers or uncovers the top of the pane instead.
+   */
   renderInspector() {
+    const el = $('#inspector');
+    const host = $('#diagrams');
+    const before = el.offsetHeight;
+    this.fillInspector();
+    const grew = el.offsetHeight - before;
+    if (grew) host.scrollTop += grew;
+  }
+
+  fillInspector() {
     const el = $('#inspector');
     const g = this.grammar;
     const sel = this.selected;
@@ -1111,7 +1194,7 @@ ${body}
       el.className = 'inspector idle';
       el.innerHTML = this.smallScreen.matches
         ? 'Tap part of a diagram to edit it. To go to a rule, tap its box, then Open.'
-        : 'Click part of a diagram to edit it. Double-click a rule box to go to that rule.';
+        : 'Click part of a diagram to edit it. Double-click a rule box (or select it and press O) to go to that rule, and B to come back.';
       return;
     }
     const rule = g.rules[sel.rule];
@@ -1154,7 +1237,8 @@ ${body}
         <button data-op="right"${dis(edit.canMove(root, sel.path, 1))} title="Move later (Alt+Right)">Move ▶</button>
         <span class="sep"></span>
         <button data-op="delete" class="danger" title="Delete (Del)">Delete</button>
-        ${node.k === 'ref' && g.rules.some((r) => r.name === node.name) ? `<button data-op="open" title="Go to this rule">Open ${esc(node.name)}</button>` : ''}
+        ${node.k === 'ref' && g.rules.some((r) => r.name === node.name) ? `<button data-op="open" title="Go to this rule (O, or double-click its box)">Open ${esc(node.name)}</button>` : ''}
+        ${this.trail.length ? `<button data-op="back" title="Go back to where you opened this rule from (B)">Back to ${esc(this.trail[this.trail.length - 1].name)}</button>` : ''}
       </div>
       <div class="insp-row">
         <label for="insp-extract">Extract</label>
@@ -1181,7 +1265,6 @@ ${body}
   inspectorOp(op: string) {
     const sel = this.selected;
     if (!sel || !this.grammar) return;
-    const rule = this.grammar.rules[sel.rule];
     const path = sel.path;
     const readExpr = (id: string): ReturnType<typeof parseExpr> => {
       const v = (document.getElementById(id) as HTMLInputElement | null)?.value.trim() ?? '';
@@ -1193,11 +1276,12 @@ ${body}
         return this.select(null);
       case 'parent':
         return this.select({ rule: sel.rule, path: path.slice(0, -1) });
-      case 'open': {
-        const node = getAt(rule.expr, path);
-        if (node?.k === 'ref') this.showRule(node.name);
+      case 'open':
+        this.openRef(sel);
         return;
-      }
+      case 'back':
+        this.goBack();
+        return;
       case 'replace': {
         const r = readExpr('insp-expr');
         if (r.error) return this.inspectorError(r.error);
