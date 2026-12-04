@@ -138,7 +138,7 @@ need the parser's link. Many of the ANTLR grammars are large, and they show the 
 - [Erlang](https://github.com/antlr/grammars-v4/blob/master/erlang/Erlang.g4) (ANTLR 4)
 - [Fortran 90](https://github.com/antlr/grammars-v4/blob/master/fortran/fortran90/Fortran90Parser.g4) (ANTLR 4)
 - [Go](https://github.com/antlr/grammars-v4/blob/master/golang/GoParser.g4) (ANTLR 4)
-- [Haskell](https://github.com/antlr/grammars-v4/blob/master/haskell/HaskellParser.g4) (ANTLR 4)
+- [Haskell](https://github.com/antlr/grammars-v4/blob/master/haskell/HaskellParser.g4) (ANTLR 4): the indentation (layout) rule comes from code in the original lexer, so end each declaration with a semicolon
 - [Java](https://github.com/antlr/grammars-v4/blob/master/java/java/JavaParser.g4) (ANTLR 4)
 - [JavaScript](https://github.com/antlr/grammars-v4/blob/master/javascript/javascript/JavaScriptParser.g4) (ANTLR 4)
 - [JavaScript](https://github.com/peggyjs/peggy/blob/main/examples/javascript.pegjs) (Peggy): ES5 in a single file

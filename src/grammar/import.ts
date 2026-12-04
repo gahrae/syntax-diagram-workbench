@@ -646,6 +646,11 @@ function importAntlr(src: string, notes: Notes): Grammar {
   };
 
   let skipped = false;
+  /** the rule being read runs code ({...}), or has lexer commands (-> ...) */
+  let acts = false;
+  let commanded = false;
+  /** token rules that run code and have no lexer commands */
+  const coded = new Set<string>();
   const alternatives = (): Expr => {
     const items = [alternative()];
     while (tok('|')) items.push(alternative());
@@ -669,6 +674,7 @@ function importAntlr(src: string, notes: Notes): Grammar {
   };
   const commands = () => {
     do {
+      commanded = true;
       const c = ident() ?? sc.fail('Expected a lexer command');
       sc.skip();
       if (sc.at('(')) {
@@ -703,7 +709,10 @@ function importAntlr(src: string, notes: Notes): Grammar {
     if (sc.at('{')) {
       action();
       if (tok('?')) notes.add('Semantic predicates {...}? were dropped, so those checks are not made.');
-      else notes.add('Actions {...} were dropped. They do not change what text matches.');
+      else {
+        acts = true;
+        notes.add('Actions {...} were dropped. They do not change what text matches.');
+      }
       return null;
     }
     if (sc.at('<')) {
@@ -781,6 +790,7 @@ function importAntlr(src: string, notes: Notes): Grammar {
 
   const rules: Rule[] = [];
   const lexical: string[] = [];
+  const fragments = new Set<string>();
   const skipRules: string[] = [];
   let start: string | undefined;
   sc.skip();
@@ -840,6 +850,8 @@ function importAntlr(src: string, notes: Notes): Grammar {
     }
     need(':');
     skipped = false;
+    acts = false;
+    commanded = false;
     const expr = alternatives();
     need(';');
     while (sc.re(/(catch|finally)\b/y)) {
@@ -851,15 +863,60 @@ function importAntlr(src: string, notes: Notes): Grammar {
     sc.takeComment();
     sc.skip();
     rules.push({ name, expr, ...(comment ? { comment } : {}) });
+    if (fragment) fragments.add(name);
     if (fragment || /^[A-Z]/.test(name)) lexical.push(name);
     else start ??= name;
     if (skipped) skipRules.push(name);
+    if (acts && !commanded) coded.add(name);
+  }
+  // Some lexers hand whitespace to code (WS : ' '+ { this.processWS(); } ;) instead of skipping it, often
+  // to work out indentation. A token rule that runs code, has no lexer commands, matches only whitespace
+  // and isn't used by any parser rule is dropped between tokens here too, or no input with a space in it
+  // would match. Rules with commands are left alone: -> type(NEWLINE) makes one a token the parser uses.
+  const byName = new Map(rules.map((r) => [r.name, r]));
+  const used = new Set<string>();
+  const collect = (e: Expr) => {
+    if (e.k === 'ref') used.add(e.name);
+    children(e).forEach(collect);
+  };
+  for (const r of rules) if (!lexical.includes(r.name)) collect(r.expr);
+  const isSpace = (cp: number) => /^\s$/u.test(String.fromCodePoint(cp));
+  const onlySpace = (e: Expr, seen: Set<string>): boolean => {
+    switch (e.k) {
+      case 'lit':
+        return e.v.length > 0 && [...e.v].every((c) => isSpace(c.codePointAt(0)!));
+      case 'class':
+        return !e.neg && e.ranges.every(([a, b]) => b - a < 64 && Array.from({ length: b - a + 1 }, (_, i) => a + i).every(isSpace));
+      case 'ref': {
+        const r = byName.get(e.name);
+        if (!r || seen.has(e.name)) return false;
+        return onlySpace(r.expr, new Set([...seen, e.name]));
+      }
+      case 'seq':
+      case 'alt':
+      case 'opt':
+      case 'star':
+      case 'plus':
+        return children(e).every((c) => onlySpace(c, seen));
+      default:
+        return false;
+    }
+  };
+  const handedToCode = rules.filter(
+    (r) => coded.has(r.name) && /^[A-Z]/.test(r.name) && !fragments.has(r.name) && !skipRules.includes(r.name) && !used.has(r.name) && onlySpace(r.expr, new Set([r.name])),
+  );
+  if (handedToCode.length) {
+    skipRules.push(...handedToCode.map((r) => r.name));
+    const names = handedToCode.map((r) => r.name).join(', ');
+    notes.add(
+      `${names} ${handedToCode.length > 1 ? 'match' : 'matches'} only whitespace and no parser rule uses ${handedToCode.length > 1 ? 'them' : 'it'}, so ${handedToCode.length > 1 ? 'they are' : 'it is'} dropped between tokens. In ANTLR the lexer's own code handles ${handedToCode.length > 1 ? 'them' : 'it'}, which can mean indentation matters in this language, and that isn't checked here.`,
+    );
   }
   let skip: string | undefined;
   if (skipRules.length) {
     skip = 'skip';
     for (let i = 2; rules.some((r) => r.name === skip); i++) skip = `skip${i}`;
-    rules.push({ name: skip, expr: star(alt(...skipRules.map(ref))), comment: 'Text the lexer drops between tokens (rules marked -> skip or -> channel(...)).' });
+    rules.push({ name: skip, expr: star(alt(...skipRules.map(ref))), comment: 'Text the lexer drops between tokens (rules marked -> skip or -> channel(...), and whitespace no parser rule uses).' });
   }
   if (start && lexical.length)
     notes.add("ANTLR's lexer picks one token for each piece of text (the longest match, then the earliest rule). Here a token rule such as an identifier also matches keywords, so a few inputs ANTLR rejects are accepted.");

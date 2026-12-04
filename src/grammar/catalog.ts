@@ -40,7 +40,7 @@ export const CATALOG: CatalogGroup[] = [
       { name: 'Erlang', url: v4('erlang/Erlang.g4'), format: 'antlr' },
       { name: 'Fortran 90', url: v4('fortran/fortran90/Fortran90Parser.g4'), format: 'antlr' },
       { name: 'Go', url: v4('golang/GoParser.g4'), format: 'antlr' },
-      { name: 'Haskell', url: v4('haskell/HaskellParser.g4'), format: 'antlr' },
+      { name: 'Haskell', url: v4('haskell/HaskellParser.g4'), format: 'antlr', note: 'the indentation (layout) rule comes from code in the original lexer, so end each declaration with a semicolon' },
       { name: 'Java', url: v4('java/java/JavaParser.g4'), format: 'antlr' },
       { name: 'JavaScript', url: v4('javascript/javascript/JavaScriptParser.g4'), format: 'antlr' },
       { name: 'JavaScript', url: peggy('javascript.pegjs'), format: 'peggy', note: 'ES5 in a single file' },

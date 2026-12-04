@@ -160,6 +160,15 @@ LINE_COMMENT : '//' ~[\\r\\n]* -> channel(HIDDEN) ;
     expect(notes.some((n) => /Actions/.test(n))).toBe(true);
     expect(notes.some((n) => /predicates/.test(n))).toBe(true);
   });
+  test('whitespace handed to lexer code is skipped when no parser rule uses it', () => {
+    const src = "grammar G;\nprog : (ID NL)+ ;\nID : [a-z]+ ;\nNL : '\\n' { this.onNewline(); } ;\nWS : [ \\t]+ { this.onSpace(); } ;\nfragment SP : ' ' ;\nGAP : SP+ { this.gap(); } ;\nPLAIN : '\\r' ;\nTYPED : '\\f' { this.x(); } -> type(NL) ;";
+    const { g, ok, notes } = load('antlr', src);
+    expect(ok('a b\nc\n')).toBe(false); // two IDs with no NL between them
+    expect(ok('a\n  b\t\n')).toBe(true);
+    expect(ok('ab\nc')).toBe(false); // NL is used by prog, so it is not skipped
+    expect(g.rules.find((r) => r.name === g.skip)?.expr).toEqual({ k: 'star', e: { k: 'alt', items: [{ k: 'ref', name: 'WS' }, { k: 'ref', name: 'GAP' }] } });
+    expect(notes.some((n) => /WS, GAP match only whitespace/.test(n))).toBe(true);
+  });
   test('groups that start with options or a bare colon', () => {
     const { ok, notes } = load('antlr', "grammar G;\ns : 'if' (: 'else' 'x')? (options { greedy = false; } : 'y')* ;\noptionsList : 'o' ;");
     expect(ok('if')).toBe(true);
