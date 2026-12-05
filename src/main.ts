@@ -435,11 +435,11 @@ class App {
           <pre class="usage">node ${esc(stem)}-validator.js your-file.txt
 node ${esc(stem)}-validator.js --tree your-file.txt
 cat your-file.txt | node ${esc(stem)}-validator.js --start ${esc(startRule(this.grammar) ?? 'rule')}</pre>
+          <p class="muted">Replace <code>your-file.txt</code> with the file you want to check, or leave it off and pipe text in.
+          It prints <code>valid</code> and exits with status 0, or prints where the input went wrong and exits with status 1.
+          A file that can't be read gives status 2. It uses the same matching engine as the Test panel.</p>
           <div class="view-actions"><button data-gen="js-download" ${problems.length ? 'disabled' : ''}>Download ${esc(stem)}-validator.js</button> <button data-gen="js-copy" ${problems.length ? 'disabled' : ''}>Copy</button></div>
         </div>
-        <p class="muted">Replace <code>your-file.txt</code> with the file you want to check, or leave it off and pipe text in.
-        It prints <code>valid</code> and exits with status 0, or prints where the input went wrong and exits with status 1.
-        A file that can't be read gives status 2. It uses the same matching engine as the Test panel.</p>
         <div class="gen-card" id="export-card"><h3>Parser generator export</h3><p class="muted">Loading...</p></div>
         <div class="gen-card">
           <h3>Diagrams</h3>
