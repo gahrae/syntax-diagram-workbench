@@ -53,6 +53,8 @@ export interface RenderOptions {
   selected?: string; // path key of the selected node
   ruleNames: Set<string>;
   lexical: boolean;
+  /** For pages outside the app: rule boxes become links to #rule-name. */
+  links?: boolean;
 }
 
 function pathKey(path: number[]): string {
@@ -98,7 +100,17 @@ function layout(e: Expr, path: number[], opts: RenderOptions): Box {
     }
     case 'ref': {
       const known = opts.ruleNames.has(e.name);
-      return leaf(e.name, known ? 'nonterminal' : 'nonterminal undefined', key, opts, known ? `rule ${e.name} (double-click to open)` : `undefined rule ${e.name}`);
+      if (!known) return leaf(e.name, 'nonterminal undefined', key, opts, `undefined rule ${e.name}`);
+      if (!opts.links) return leaf(e.name, 'nonterminal', key, opts, `rule ${e.name} (double-click to open)`);
+      const box = leaf(e.name, 'nonterminal', key, opts, `rule ${e.name} (click to go to it)`);
+      return {
+        ...box,
+        render(x, y, out) {
+          out.push(`<a href="#${esc(e.name)}">`);
+          box.render(x, y, out);
+          out.push('</a>');
+        },
+      };
     }
     case 'class':
     {
@@ -284,21 +296,40 @@ export function renderRule(rule: Rule, opts: RenderOptions): string {
   return out.join('');
 }
 
+/** Default diagram colours outside the app. The diagrams page lets readers swap them. */
+export const DIAGRAM_COLORS = {
+  track: '#333',
+  'box-stroke': '#333',
+  box: '#fff',
+  terminal: '#fff8e1',
+  rule: '#e8f0fe',
+  chars: '#e9f7ef',
+  'box-text': '#111',
+  frame: '#999',
+  look: '#8a3ffc',
+  muted: '#666',
+};
+
+/** Styles for diagrams shown outside the app. With useVars, colours come from CSS variables named like DIAGRAM_COLORS' keys. */
+export function diagramCss(useVars = false): string {
+  const c = (k: keyof typeof DIAGRAM_COLORS) => (useVars ? `var(--${k})` : DIAGRAM_COLORS[k]);
+  return `.track{fill:none;stroke:${c('track')};stroke-width:2}
+.arrow{fill:${c('track')}}
+.leaf rect{stroke:${c('box-stroke')};stroke-width:1.5;fill:${c('box')}}
+.terminal rect{fill:${c('terminal')}}
+.nonterminal rect{fill:${c('rule')}}
+.class rect,.any rect{fill:${c('chars')}}
+.leaf text{font:${FONT};text-anchor:middle;fill:${c('box-text')}}
+.hit{fill:none;stroke:none}
+.except-frame{fill:none;stroke:${c('frame')};stroke-dasharray:4 3}
+.look-frame{fill:none;stroke:${c('look')};stroke-dasharray:2 3}
+.except-label{font:italic 11px sans-serif;fill:${c('muted')}}`;
+}
+
+export const DIAGRAM_CSS = diagramCss();
+
 /** Standalone SVG (with embedded styles) for downloading. */
 export function standaloneSvg(rule: Rule, opts: RenderOptions): string {
   const svg = renderRule(rule, { ...opts, selected: undefined });
-  const style = `<style>
-.track{fill:none;stroke:#333;stroke-width:2}
-.arrow{fill:#333}
-.leaf rect{stroke:#333;stroke-width:1.5;fill:#fff}
-.terminal rect{fill:#fff8e1}
-.nonterminal rect{fill:#e8f0fe}
-.class rect,.any rect{fill:#e9f7ef}
-.leaf text{font:${FONT};text-anchor:middle;fill:#111}
-.hit{fill:none;stroke:none}
-.except-frame{fill:none;stroke:#999;stroke-dasharray:4 3}
-.look-frame{fill:none;stroke:#8a3ffc;stroke-dasharray:2 3}
-.except-label{font:italic 11px sans-serif;fill:#666}
-</style>`;
-  return svg.replace(/^<svg([^>]*)>/, `<svg$1>${style}`);
+  return svg.replace(/^<svg([^>]*)>/, `<svg$1><style>\n${DIAGRAM_CSS}\n</style>`);
 }

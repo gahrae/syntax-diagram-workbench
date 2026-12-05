@@ -9,6 +9,7 @@ import { NotesEditor, ruleHasNotes, tidyNotes } from './ui/notes';
 import type { ImportFormat } from './grammar/import';
 import { renderRule, standaloneSvg } from './diagram/railroad';
 import { svgToPng } from './diagram/png';
+import { diagramsPage } from './generators/diagrams-page';
 import { renderRuleMap } from './diagram/rulemap';
 import { createValidator } from './engine/runtime.js';
 import { Coverage, computeCoverage } from './ui/coverage';
@@ -440,7 +441,7 @@ cat your-file.txt | node ${esc(stem)}-validator.js --start ${esc(startRule(this.
         <div class="gen-card" id="export-card"><h3>Parser generator export</h3><p class="muted">Loading...</p></div>
         <div class="gen-card">
           <h3>Diagrams</h3>
-          <p>A single HTML page with every rule's diagram and its EBNF, handy for printing or sharing. Each rule's card also has SVG and PNG downloads.</p>
+          <p>A single HTML page with every rule's diagram, for reading, printing or sharing. Rule boxes link to their rules, and a contents list helps find them. Readers can choose what to show: the diagrams, the rules as EBNF, ISO EBNF, BNF or ABNF, and any language notes. Each rule's card also has SVG and PNG downloads.</p>
           <div class="view-actions"><button data-gen="diagrams">Download ${esc(stem)}-diagrams.html</button></div>
         </div>`;
       void loadGenerator();
@@ -529,22 +530,7 @@ cat your-file.txt | node ${esc(stem)}-validator.js --start ${esc(startRule(this.
   }
 
   diagramsPage(): string {
-    const g = this.grammar!;
-    const names = new Set(g.rules.map((r) => r.name));
-    const lex = new Set(g.lexical);
-    const body = g.rules
-      .map(
-        (r) => `<section id="${esc(r.name)}"><h2>${esc(r.name)}</h2>${r.comment ? `<p>${esc(r.comment)}</p>` : ''}
-${standaloneSvg(r, { ruleNames: names, lexical: lex.has(r.name) })}
-<pre>${esc(printGrammar({ rules: [{ ...r, comment: undefined }], lexical: [] }).trim())}</pre></section>`,
-      )
-      .join('\n');
-    return `<!doctype html><html lang="en"><meta charset="utf-8"><title>${esc(this.store.current.name)} syntax diagrams</title>
-<style>body{font:15px/1.5 system-ui,sans-serif;max-width:1100px;margin:2rem auto;padding:0 1rem;color:#222}h2{font-size:1.05rem;margin:2rem 0 .25rem;font-family:ui-monospace,monospace}svg{max-width:100%;height:auto}pre{background:#f6f6f4;padding:.5rem .75rem;overflow:auto}section{break-inside:avoid}</style>
-<h1>${esc(this.store.current.name)}</h1>
-${g.header ? `<p>${esc(g.header)}</p>` : ''}
-${body}
-</html>`;
+    return diagramsPage({ name: this.store.current.name, grammar: this.grammar!, notes: this.store.current.notes });
   }
 
   renderProblems() {

@@ -17,14 +17,19 @@ export const NOTATIONS: { id: Notation; label: string; description: string }[] =
   { id: 'abnf', label: 'ABNF', description: 'Augmented BNF from RFC 5234, used by many internet standards. Plain "strings" are case-insensitive in ABNF, so case-sensitive ones use %s"...".' },
 ];
 
-export function printNotation(g: Grammar, n: Notation): string {
+export interface PrintOptions {
+  /** Start BNF with the lines explaining its notes and "" (default true). Off when printing rules one at a time. */
+  intro?: boolean;
+}
+
+export function printNotation(g: Grammar, n: Notation, opts: PrintOptions = {}): string {
   switch (n) {
     case 'ebnf':
       return printGrammar(g);
     case 'iso':
       return printIso(g);
     case 'bnf':
-      return printBnf(g);
+      return printBnf(g, opts.intro ?? true);
     case 'abnf':
       return printAbnf(g);
   }
@@ -151,7 +156,7 @@ function bnfTerminal(v: string): string {
   return "'" + v + "'";
 }
 
-function printBnf(g: Grammar): string {
+function printBnf(g: Grammar, intro: boolean): string {
   const out: string[] = [];
   const notes: string[] = [];
   const existing = new Set(g.rules.map((r) => r.name));
@@ -260,12 +265,14 @@ function printBnf(g: Grammar): string {
     for (const h of helpers.splice(0)) emit(h.name, h.body);
   }
 
-  out.push('; Plain BNF. Lines starting with ";" are notes, not part of the grammar.');
-  out.push('; "" stands for the empty string.');
+  if (intro) {
+    out.push('; Plain BNF. Lines starting with ";" are notes, not part of the grammar.');
+    out.push('; "" stands for the empty string.');
+  }
   out.push(...commentLines(g.header, '; '));
   out.push(...settingsNote(g, '; '));
   out.push(...notes.map((n) => '; ' + n));
-  out.push('');
+  if (out.length) out.push('');
   out.push(...lines);
   return out.join('\n') + '\n';
 }
