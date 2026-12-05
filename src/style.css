@@ -1,4 +1,7 @@
-:root {
+/* Colour schemes. The saved choice is set as data-scheme on <html> (Automatic becomes light
+   or dark); swatches in the Settings dialog use the same attribute on their own. See src/ui/settings.ts. */
+:root,
+[data-scheme='light'] {
   --bg: #f7f7f5;
   --panel: #ffffff;
   --ink: #1d1f23;
@@ -26,40 +29,166 @@
   --hl-ref: #2a5bd7;
   --hl-meta: #8a3ffc;
   --hl-op: #b42318;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
-  color-scheme: light dark;
+  --on-accent: #fff;
+  color-scheme: light;
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #16181c;
-    --panel: #1e2126;
-    --ink: #e7e9ec;
-    --muted: #9aa0a8;
-    --line: #33373e;
-    --accent: #7aa2ff;
-    --accent-soft: #24304d;
-    --ok: #5cc98a;
-    --ok-soft: #1b3326;
-    --bad: #ff8a80;
-    --bad-soft: #3b1f1d;
-    --warn: #e3b341;
-    --track: #c9ced6;
-    --terminal: #3a3220;
-    --terminal-line: #d9a925;
-    --nonterminal: #22304f;
-    --nonterminal-line: #7aa2ff;
-    --class: #1f3528;
-    --class-line: #5cc98a;
-    --select: #ff9a5c;
-    --hl-comment: #8b929b;
-    --hl-string: #e0b25a;
-    --hl-class: #6fd39b;
-    --hl-def: #a9c1ff;
-    --hl-ref: #7aa2ff;
-    --hl-meta: #c49bff;
-    --hl-op: #ff8a80;
-  }
+:root {
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+}
+[data-scheme='dark'] {
+  --bg: #16181c;
+  --panel: #1e2126;
+  --ink: #e7e9ec;
+  --muted: #9aa0a8;
+  --line: #33373e;
+  --accent: #7aa2ff;
+  --accent-soft: #24304d;
+  --ok: #5cc98a;
+  --ok-soft: #1b3326;
+  --bad: #ff8a80;
+  --bad-soft: #3b1f1d;
+  --warn: #e3b341;
+  --track: #c9ced6;
+  --terminal: #3a3220;
+  --terminal-line: #d9a925;
+  --nonterminal: #22304f;
+  --nonterminal-line: #7aa2ff;
+  --class: #1f3528;
+  --class-line: #5cc98a;
+  --select: #ff9a5c;
+  --hl-comment: #8b929b;
+  --hl-string: #e0b25a;
+  --hl-class: #6fd39b;
+  --hl-def: #a9c1ff;
+  --hl-ref: #7aa2ff;
+  --hl-meta: #c49bff;
+  --hl-op: #ff8a80;
+  --on-accent: #16181c;
+  color-scheme: dark;
+}
+[data-scheme='bw'] {
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --ink: #000000;
+  --muted: #444444;
+  --line: #000000;
+  --accent: #000000;
+  --accent-soft: #e8e8e8;
+  --on-accent: #ffffff;
+  --track: #000000;
+  --terminal: #ffffff;
+  --terminal-line: #000000;
+  --nonterminal: #ffffff;
+  --nonterminal-line: #000000;
+  --class: #ffffff;
+  --class-line: #000000;
+  --hl-comment: #000000;
+  --hl-string: #000000;
+  --hl-class: #000000;
+  --hl-def: #000000;
+  --hl-ref: #000000;
+  --hl-meta: #000000;
+  --hl-op: #000000;
+  --ok: #1d7a46;
+  --ok-soft: #e3f4ea;
+  --bad: #b42318;
+  --bad-soft: #fdecea;
+  --warn: #9a6700;
+  --select: #e8590c;
+  color-scheme: light;
+}
+[data-scheme='gray'] {
+  --bg: #f5f5f5;
+  --panel: #ffffff;
+  --ink: #1d1d1d;
+  --muted: #6b6b6b;
+  --line: #d4d4d4;
+  --accent: #333333;
+  --accent-soft: #e6e6e6;
+  --on-accent: #ffffff;
+  --track: #2b2b2b;
+  --terminal: #ffffff;
+  --terminal-line: #333333;
+  --nonterminal: #e0e0e0;
+  --nonterminal-line: #333333;
+  --class: #f0f0f0;
+  --class-line: #333333;
+  --hl-comment: #8a8a8a;
+  --hl-string: #444444;
+  --hl-class: #444444;
+  --hl-def: #000000;
+  --hl-ref: #333333;
+  --hl-meta: #555555;
+  --hl-op: #222222;
+  --ok: #1d7a46;
+  --ok-soft: #e3f4ea;
+  --bad: #b42318;
+  --bad-soft: #fdecea;
+  --warn: #9a6700;
+  --select: #e8590c;
+  color-scheme: light;
+}
+[data-scheme='mint'] {
+  --bg: #f5f2f0;
+  --panel: #fbfaf9;
+  --ink: #111111;
+  --muted: #5c5956;
+  --line: #d6d1cd;
+  --accent: #17692a;
+  --accent-soft: #ccffcc;
+  --on-accent: #ffffff;
+  --track: #000000;
+  --terminal: #ccffcc;
+  --terminal-line: #000000;
+  --nonterminal: #a8ecaf;
+  --nonterminal-line: #000000;
+  --class: #e6ffe6;
+  --class-line: #000000;
+  --hl-comment: #7b7978;
+  --hl-string: #8a5a00;
+  --hl-class: #17692a;
+  --hl-def: #0f4d1f;
+  --hl-ref: #17692a;
+  --hl-meta: #6b3fb0;
+  --hl-op: #b42318;
+  --ok: #1d7a46;
+  --ok-soft: #e3f4ea;
+  --bad: #b42318;
+  --bad-soft: #fdecea;
+  --warn: #9a6700;
+  --select: #e8590c;
+  color-scheme: light;
+}
+[data-scheme='blueprint'] {
+  --bg: #0c2b50;
+  --panel: #0f3460;
+  --ink: #e8f1ff;
+  --muted: #a9c3e6;
+  --line: #2f5e98;
+  --accent: #ffd166;
+  --accent-soft: #1d4a80;
+  --on-accent: #0c2b50;
+  --ok: #7ee2a8;
+  --ok-soft: #14432f;
+  --bad: #ff9b8f;
+  --bad-soft: #4a2230;
+  --warn: #ffd166;
+  --track: #ffffff;
+  --terminal: #0f3460;
+  --terminal-line: #ffffff;
+  --nonterminal: #174a85;
+  --nonterminal-line: #ffffff;
+  --class: #12406f;
+  --class-line: #cfe0f7;
+  --select: #ffb347;
+  --hl-comment: #8fb0da;
+  --hl-string: #ffd98a;
+  --hl-class: #9ff0c4;
+  --hl-def: #ffffff;
+  --hl-ref: #bcd6ff;
+  --hl-meta: #e0b8ff;
+  --hl-op: #ffb3a8;
+  color-scheme: dark;
 }
 
 * {
@@ -1145,7 +1274,7 @@ svg.railroad .look.uncovered > .look-frame {
 button.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
 }
 .import-row {
@@ -1224,7 +1353,7 @@ svg.rule-map .map-node.focus rect {
   fill: var(--accent);
 }
 svg.rule-map .map-node.focus text {
-  fill: #fff;
+  fill: var(--on-accent);
   font-weight: 600;
 }
 svg.rule-map .map-node.undefined rect {
@@ -1261,7 +1390,7 @@ svg.rule-map .map-head {
 @keyframes status-flash {
   0%, 20% {
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     box-shadow: 0 0 0 4px var(--accent);
   }
   100% {
@@ -1318,6 +1447,63 @@ svg.rule-map .map-head {
 }
 
 /* ---- Language notes dialog ---- */
+
+/* ---- settings dialog -------------------------------------------------------- */
+
+dialog.settings {
+  max-width: 560px;
+}
+.scheme-list {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.scheme-list legend {
+  font-weight: 600;
+  font-size: 15px;
+  margin-bottom: 6px;
+  padding: 0;
+}
+.scheme-choice {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.scheme-choice:hover {
+  border-color: var(--line);
+}
+.scheme-choice:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+/* each swatch takes its scheme's colours from its own data-scheme attribute */
+.scheme-swatch {
+  display: inline-flex;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+}
+.scheme-swatch .lg {
+  color: var(--ink);
+}
+.scheme-name small {
+  display: block;
+  color: var(--muted);
+}
+.settings-note {
+  font-size: 13px;
+  margin-top: 14px;
+}
 
 dialog.notes {
   width: min(760px, 94vw);

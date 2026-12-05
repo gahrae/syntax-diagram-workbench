@@ -10,6 +10,7 @@ import type { ImportFormat } from './grammar/import';
 import { renderRule, standaloneSvg } from './diagram/railroad';
 import { svgToPng } from './diagram/png';
 import { diagramsPage } from './generators/diagrams-page';
+import { initScheme, openSettings, pageScheme } from './ui/settings';
 import { renderRuleMap } from './diagram/rulemap';
 import { createValidator } from './engine/runtime.js';
 import { Coverage, computeCoverage } from './ui/coverage';
@@ -244,6 +245,7 @@ class App {
       }
     });
     $('#btn-help').addEventListener('click', () => this.showHelp());
+    $('#btn-settings').addEventListener('click', () => openSettings());
   }
 
   async handleShareLink() {
@@ -530,7 +532,7 @@ cat your-file.txt | node ${esc(stem)}-validator.js --start ${esc(startRule(this.
   }
 
   diagramsPage(): string {
-    return diagramsPage({ name: this.store.current.name, grammar: this.grammar!, notes: this.store.current.notes });
+    return diagramsPage({ name: this.store.current.name, grammar: this.grammar!, notes: this.store.current.notes, scheme: pageScheme() });
   }
 
   renderProblems() {
@@ -1646,4 +1648,5 @@ cat your-file.txt | node ${esc(stem)}-validator.js --start ${esc(startRule(this.
   }
 }
 
+initScheme();
 new App();

@@ -109,6 +109,33 @@ const ebnfHighlight = HighlightStyle.define([
   { tag: [t.operator, t.definitionOperator], color: 'var(--hl-op)' },
 ]);
 
+// Editor chrome (gutter, cursor, selection, active line, search panel) in the app's
+// colour variables, so it follows the colour scheme chosen in Settings. CodeMirror's
+// own base theme is light-only.
+const mix = (v: string, pct: number) => `color-mix(in srgb, var(${v}) ${pct}%, transparent)`;
+const schemeTheme = EditorView.theme({
+  '&': { color: 'var(--ink)', backgroundColor: 'var(--panel)' },
+  '.cm-content': { caretColor: 'var(--ink)' },
+  '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--ink)' },
+  '.cm-gutters': { backgroundColor: 'var(--bg)', color: 'var(--muted)', borderRight: '1px solid var(--line)' },
+  '.cm-activeLineGutter': { backgroundColor: 'var(--accent-soft)', color: 'var(--ink)' },
+  '.cm-activeLine': { backgroundColor: mix('--accent-soft', 45) },
+  '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
+    backgroundColor: mix('--accent', 28),
+  },
+  '.cm-selectionMatch': { backgroundColor: mix('--warn', 22) },
+  '&.cm-focused .cm-matchingBracket': { backgroundColor: mix('--ok', 30), outline: 'none' },
+  '&.cm-focused .cm-nonmatchingBracket': { backgroundColor: mix('--bad', 30) },
+  '.cm-searchMatch': { backgroundColor: mix('--warn', 30), outline: `1px solid ${mix('--warn', 70)}` },
+  '.cm-searchMatch.cm-searchMatch-selected': { backgroundColor: mix('--select', 35) },
+  '.cm-panels': { backgroundColor: 'var(--panel)', color: 'var(--ink)' },
+  '.cm-panels.cm-panels-top': { borderBottom: '1px solid var(--line)' },
+  '.cm-panels.cm-panels-bottom': { borderTop: '1px solid var(--line)' },
+  '.cm-tooltip': { backgroundColor: 'var(--panel)', color: 'var(--ink)', border: '1px solid var(--line)' },
+  '.cm-foldPlaceholder': { backgroundColor: 'var(--bg)', color: 'var(--muted)', borderColor: 'var(--line)' },
+  '.cm-specialChar': { color: 'var(--bad)' },
+});
+
 // ---- highlighting a span (tester) -----------------------------------------
 
 const setSpan = StateEffect.define<{ from: number; to: number; cls: string } | null>();
@@ -149,6 +176,7 @@ export function createEditor(parent: HTMLElement, opts: { text: string; onChange
   const reportHistory = (state: EditorState) => opts.onHistory?.(undoDepth(state) > 0, redoDepth(state) > 0);
   const extensions: Extension[] = [
     basicSetup,
+    schemeTheme,
     keymap.of([indentWithTab]),
     lintGutter(),
     spanField,
