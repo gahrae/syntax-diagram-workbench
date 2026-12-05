@@ -55,6 +55,14 @@
           <span class="grow"></span>
           <button id="btn-compare" aria-pressed="false" title="Show a read-only notation next to the editor, side by side">Compare</button>
         </div>
+        <div class="notation-bar" id="gen-bar" hidden>
+          <span class="nb-label" id="gb-label">Make</span>
+          <div class="segmented" id="gen-picker" role="radiogroup" aria-labelledby="gb-label">
+            <button role="radio" data-section="validator" title="A script that checks text against this grammar">Validator</button>
+            <button role="radio" data-section="parser" title="The grammar for Peggy, ANTLR or tree-sitter">Parser</button>
+            <button role="radio" data-section="diagrams" title="One HTML page with every diagram">Diagrams page</button>
+          </div>
+        </div>
         <p class="tab-note" id="tab-note"></p>
         <div class="tab-body" id="tab-body">
           <div id="ebnf-editor" class="editor-host"></div>
@@ -87,6 +95,7 @@
           <label class="zoom">Zoom <input id="zoom" type="range" min="50" max="150" value="100" /></label>
           <button id="btn-coverage" aria-pressed="false" title="Mark the parts of the diagrams that no saved passing test uses">Coverage</button>
           <button id="btn-map" title="See which rules use which (M)">Rule map</button>
+          <button id="btn-diagrams-page" title="Download every diagram as one HTML page, to read, print or share">Download page</button>
           <span class="legend">
             <span class="lg terminal">terminal</span>
             <span class="lg nonterminal">rule</span>

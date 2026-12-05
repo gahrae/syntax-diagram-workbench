@@ -35,6 +35,13 @@ import { $, esc, toast } from './ui/dom';
 import { makeSplitter } from './ui/splitters';
 
 type View = 'grammar' | 'generate';
+type GenSection = 'validator' | 'parser' | 'diagrams';
+const GEN_SECTIONS: GenSection[] = ['validator', 'parser', 'diagrams'];
+const GEN_NOTES: Record<GenSection, string> = {
+  validator: 'A JavaScript file that checks text against this grammar, for scripts, builds and CI.',
+  parser: 'A starting point for a real parser: this grammar for Peggy, ANTLR or tree-sitter.',
+  diagrams: 'Every diagram on one HTML page, to read, print or share. Also in the diagrams pane: Download page.',
+};
 interface Selection {
   rule: number; // index of the rule
   path: Path;
@@ -70,6 +77,8 @@ class App {
    */
   private lastClick: { sel: Selection; time: number; x: number; y: number } | null = null;
   view: View = 'grammar';
+  /** Which part of the Generate tab is showing. */
+  genSection: GenSection = GEN_SECTIONS.includes(localStorage.getItem('sdw:gen-section') as GenSection) ? (localStorage.getItem('sdw:gen-section') as GenSection) : 'validator';
   notation: Notation = 'ebnf';
   /** Notation shown next to the editor, or null when the comparison is hidden. */
   compare: Notation | null = (localStorage.getItem('sdw:compare') as Notation | null) || null;
@@ -333,6 +342,14 @@ class App {
     $('#notation-picker').innerHTML =
       `<span class="seg-label">editable</span>${editable.map((n) => btn(n, false)).join('')}` +
       `<span class="seg-label">read-only</span>${readonly.map((n) => btn(n, true)).join('')}`;
+    $('#gen-picker').addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-section]');
+      if (!b) return;
+      this.genSection = b.dataset.section as GenSection;
+      localStorage.setItem('sdw:gen-section', this.genSection);
+      this.renderTab();
+    });
+    $('#btn-diagrams-page').addEventListener('click', () => this.downloadDiagramsPage());
     $('#notation-picker').addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-notation]');
       if (!b) return;
@@ -399,6 +416,8 @@ class App {
     document.querySelectorAll<HTMLElement>('#main-tabs [data-view]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === this.view)));
     document.querySelectorAll<HTMLElement>('#notation-picker [data-notation]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.notation === this.notation)));
     $('#notation-bar').hidden = gen;
+    $('#gen-bar').hidden = !gen;
+    document.querySelectorAll<HTMLElement>('#gen-picker [data-section]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.section === this.genSection)));
     $('#btn-compare').hidden = !ebnf;
     $('#btn-compare').setAttribute('aria-pressed', String(comparing));
     $('#ebnf-editor').hidden = gen || !ebnf;
@@ -408,7 +427,7 @@ class App {
     $('#generate-view').hidden = !gen;
     const note = $('#tab-note');
     const info = NOTATIONS.find((n) => n.id === this.notation);
-    note.textContent = gen ? 'Download a validator script that checks text against this grammar, a starting point for a real parser, or a page of its diagrams.' : info?.description ?? '';
+    note.textContent = gen ? GEN_NOTES[this.genSection] : info?.description ?? '';
     if (!gen && ebnf && !comparing) return;
     const stale = this.parsed.errors.length ? '<p class="stale-note">The text has errors, so this shows the last version that worked.</p>' : '';
     if (!this.grammar) {
@@ -429,7 +448,8 @@ class App {
       $('#generate-view').innerHTML =
         stale +
         (problems.length ? `<p class="stale-note">Fix these first: ${problems.map((p) => esc(p.message)).join(' ')}</p>` : '') +
-        `<div class="gen-card">
+        (this.genSection === 'validator'
+          ? `<div class="gen-card">
           <h3>JavaScript validator</h3>
           <p>One file for Node.js 18 or later. It also works in a browser as a plain script, or with <code>require()</code>.</p>
           <pre class="usage">node ${esc(stem)}-validator.js your-file.txt
@@ -439,15 +459,16 @@ cat your-file.txt | node ${esc(stem)}-validator.js --start ${esc(startRule(this.
           It prints <code>valid</code> and exits with status 0, or prints where the input went wrong and exits with status 1.
           A file that can't be read gives status 2. It uses the same matching engine as the Test panel.</p>
           <div class="view-actions"><button data-gen="js-download" ${problems.length ? 'disabled' : ''}>Download ${esc(stem)}-validator.js</button> <button data-gen="js-copy" ${problems.length ? 'disabled' : ''}>Copy</button></div>
-        </div>
-        <div class="gen-card" id="export-card"><h3>Parser generator export</h3><p class="muted">Loading...</p></div>
-        <div class="gen-card">
-          <h3>Diagrams</h3>
+        </div>`
+          : this.genSection === 'parser'
+            ? `<div class="gen-card" id="export-card"><h3>Parser generator export</h3><p class="muted">Loading...</p></div>`
+            : `<div class="gen-card">
+          <h3>Diagrams page</h3>
           <p>A single HTML page with every rule's diagram, for reading, printing or sharing. Rule boxes link to their rules, and a contents list helps find them. Readers can choose what to show: the diagrams, the rules as EBNF, ISO EBNF, BNF or ABNF, and any language notes. Each rule's card also has SVG and PNG downloads.</p>
           <div class="view-actions"><button data-gen="diagrams">Download ${esc(stem)}-diagrams.html</button></div>
-        </div>`;
-      void loadGenerator();
-      void this.fillExportCard(problems.length > 0);
+        </div>`);
+      if (this.genSection === 'validator') void loadGenerator();
+      if (this.genSection === 'parser') void this.fillExportCard(problems.length > 0);
       return;
     }
     $('#notation-text').textContent = printNotation(this.grammar, this.notation);
@@ -483,7 +504,7 @@ cat your-file.txt | node ${esc(stem)}-validator.js --start ${esc(startRule(this.
         toast('JavaScript validator copied');
         break;
       case 'diagrams':
-        download(`${stem}-diagrams.html`, this.diagramsPage(), 'text/html');
+        this.downloadDiagramsPage();
         break;
       case 'export-download':
       case 'export-copy': {
@@ -529,6 +550,15 @@ cat your-file.txt | node ${esc(stem)}-validator.js --start ${esc(startRule(this.
       ${r && r.notes.length ? `<details class="export-notes" open><summary>${r.notes.length} thing${r.notes.length === 1 ? '' : 's'} to check</summary><ul>${r.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></details>` : ''}
       <div class="view-actions"><button data-gen="export-download" ${r ? '' : 'disabled'}>Download ${esc(r?.fileName ?? '')}</button> <button data-gen="export-copy" ${r ? '' : 'disabled'}>Copy</button></div>
       ${r ? `<details class="export-preview"><summary>Preview</summary><pre>${esc(r.text)}</pre></details>` : ''}`;
+  }
+
+  /** Download every diagram as one HTML page (Generate tab, or Download page in the diagrams pane). */
+  downloadDiagramsPage() {
+    if (!this.grammar) {
+      toast('Fix the errors in the grammar text first.');
+      return;
+    }
+    download(`${safeFileStem(this.store.current.name)}-diagrams.html`, this.diagramsPage(), 'text/html');
   }
 
   diagramsPage(): string {
