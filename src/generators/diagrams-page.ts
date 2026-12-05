@@ -7,7 +7,7 @@
 // and the language notes. Every option is in the file; the choices only hide
 // parts of it.
 
-import { diagramCss, renderRule } from '../diagram/railroad';
+import { DIAGRAM_COLORS, DiagramColors, diagramCss, renderRule } from '../diagram/railroad';
 import { Annotations, alternatives, altKey, elements } from '../grammar/annotations';
 import { printExpr } from '../grammar/ebnf';
 import { Grammar, Rule, startRule } from '../grammar/model';
@@ -101,6 +101,15 @@ export const SCHEMES: { id: string; label: string; vars: string; printable: bool
     vars: '--bg:#0f3460;--fg:#e8f1ff;--muted:#a9c3e6;--link:#fff;--border:#3a6aa8;--faint:#24528c;--side:#0c2b50;--code:#0c2b50;--code-border:transparent;--target:#2a5d9c;--track:#fff;--box-stroke:#fff;--box:#0f3460;--terminal:#0f3460;--rule:#174a85;--chars:#12406f;--box-text:#fff;--frame:#a9c3e6;--look:#ffd166;color-scheme:dark',
   },
 ];
+
+/** A scheme's diagram colours and page background, for SVG and PNG downloads. Unknown ids give the default. */
+export function schemeLook(id: string): { colors: DiagramColors; background: string } {
+  const x = SCHEMES.find((s) => s.id === id) ?? SCHEMES[0];
+  const vars = new Map(x.vars.split(';').map((v) => v.split(':').map((p) => p.trim()) as [string, string]));
+  const colors = { ...DIAGRAM_COLORS };
+  for (const k of Object.keys(colors) as (keyof DiagramColors)[]) colors[k] = vars.get(`--${k}`) ?? colors[k];
+  return { colors, background: vars.get('--bg') ?? '#fff' };
+}
 
 const schemeCss = (screenOnly: boolean) =>
   SCHEMES.filter((x) => x.id !== 'default' && x.printable !== screenOnly)

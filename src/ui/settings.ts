@@ -63,8 +63,8 @@ export function openSettings() {
   ).join('');
   document.getElementById('settings-content')!.innerHTML = `<h2>Settings</h2>
     <fieldset class="scheme-list"><legend>Colors</legend>${choices}</fieldset>
-    <p class="muted settings-note">Diagram pages you download (Generate, Diagrams) open in these colors, and readers can switch them there.
-    The SVG and PNG downloads for single diagrams keep the standard colors.</p>`;
+    <p class="muted settings-note">Downloads use these colors too: a rule's SVG and PNG, and the diagrams page
+    (Generate, Diagrams), where readers can switch colors.</p>`;
   d.querySelectorAll<HTMLInputElement>('input[name="scheme"]').forEach((r) => r.addEventListener('change', () => setScheme(r.value as AppScheme)));
   if (!d.open) d.showModal();
 }

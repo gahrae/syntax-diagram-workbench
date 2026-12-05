@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { parseGrammar } from '../src/grammar/ebnf';
 import { EXAMPLES } from '../src/examples';
 import { javascriptNotes } from '../src/examples/javascript-notes';
-import { SCHEMES, diagramsPage } from '../src/generators/diagrams-page';
+import { SCHEMES, diagramsPage, schemeLook } from '../src/generators/diagrams-page';
+import { DIAGRAM_COLORS, DIAGRAM_CSS, standaloneSvg } from '../src/diagram/railroad';
 
 const grammarOf = (src: string) => parseGrammar(src).grammar!;
 const js = () => grammarOf(EXAMPLES.find((e) => e.id === 'javascript')!.source);
@@ -88,5 +89,22 @@ describe('diagrams page', () => {
     expect(mint).toContain('data-scheme="mint"');
     expect(mint).toContain('<option value="mint" selected>');
     expect(diagramsPage({ name: 'M', grammar: grammarOf('a ::= "x"'), scheme: 'nope' })).toContain('data-scheme="default"');
+  });
+
+  test('SVG downloads can use a scheme, and the default scheme matches the standard colours', () => {
+    expect(schemeLook('default').colors).toEqual(DIAGRAM_COLORS);
+    expect(schemeLook('nope')).toEqual(schemeLook('default'));
+    const rule = grammarOf('a ::= "x" b\nb ::= "y"').rules[0];
+    const opts = { ruleNames: new Set(['a', 'b']), lexical: false };
+    const plain = standaloneSvg(rule, opts);
+    expect(plain).toContain(DIAGRAM_CSS);
+    expect(plain).not.toContain('<rect width="100%"');
+    const mint = schemeLook('mint');
+    expect(mint.colors.terminal).toBe('#ccffcc');
+    expect(mint.background).toBe('#f5f2f0');
+    const svg = standaloneSvg(rule, opts, mint);
+    expect(svg).toContain('.terminal rect{fill:#ccffcc}');
+    expect(svg).toContain('<rect width="100%" height="100%" fill="#f5f2f0"/>');
+    expect(svg).not.toContain('var(--');
   });
 });

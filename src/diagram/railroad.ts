@@ -296,7 +296,7 @@ export function renderRule(rule: Rule, opts: RenderOptions): string {
   return out.join('');
 }
 
-/** Default diagram colours outside the app. The diagrams page lets readers swap them. */
+/** Default diagram colours outside the app. The diagrams page and Settings offer other schemes. */
 export const DIAGRAM_COLORS = {
   track: '#333',
   'box-stroke': '#333',
@@ -310,9 +310,14 @@ export const DIAGRAM_COLORS = {
   muted: '#666',
 };
 
-/** Styles for diagrams shown outside the app. With useVars, colours come from CSS variables named like DIAGRAM_COLORS' keys. */
-export function diagramCss(useVars = false): string {
-  const c = (k: keyof typeof DIAGRAM_COLORS) => (useVars ? `var(--${k})` : DIAGRAM_COLORS[k]);
+export type DiagramColors = typeof DIAGRAM_COLORS;
+
+/**
+ * Styles for diagrams shown outside the app, in the given colours. With useVars,
+ * colours come from CSS variables named like DIAGRAM_COLORS' keys instead.
+ */
+export function diagramCss(useVars = false, colors: DiagramColors = DIAGRAM_COLORS): string {
+  const c = (k: keyof DiagramColors) => (useVars ? `var(--${k})` : colors[k]);
   return `.track{fill:none;stroke:${c('track')};stroke-width:2}
 .arrow{fill:${c('track')}}
 .leaf rect{stroke:${c('box-stroke')};stroke-width:1.5;fill:${c('box')}}
@@ -328,8 +333,13 @@ export function diagramCss(useVars = false): string {
 
 export const DIAGRAM_CSS = diagramCss();
 
-/** Standalone SVG (with embedded styles) for downloading. */
-export function standaloneSvg(rule: Rule, opts: RenderOptions): string {
+/**
+ * Standalone SVG (with embedded styles) for downloading. Colours default to the
+ * standard ones; a background fills the image (otherwise it is transparent).
+ */
+export function standaloneSvg(rule: Rule, opts: RenderOptions, look: { colors?: DiagramColors; background?: string } = {}): string {
   const svg = renderRule(rule, { ...opts, selected: undefined });
-  return svg.replace(/^<svg([^>]*)>/, `<svg$1><style>\n${DIAGRAM_CSS}\n</style>`);
+  const css = look.colors ? diagramCss(false, look.colors) : DIAGRAM_CSS;
+  const bg = look.background ? `<rect width="100%" height="100%" fill="${esc(look.background)}"/>` : '';
+  return svg.replace(/^<svg([^>]*)>/, `<svg$1><style>\n${css}\n</style>${bg}`);
 }

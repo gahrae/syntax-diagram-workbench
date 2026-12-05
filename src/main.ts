@@ -9,7 +9,7 @@ import { NotesEditor, ruleHasNotes, tidyNotes } from './ui/notes';
 import type { ImportFormat } from './grammar/import';
 import { renderRule, standaloneSvg } from './diagram/railroad';
 import { svgToPng } from './diagram/png';
-import { diagramsPage } from './generators/diagrams-page';
+import { diagramsPage, schemeLook } from './generators/diagrams-page';
 import { initScheme, openSettings, pageScheme } from './ui/settings';
 import { renderRuleMap } from './diagram/rulemap';
 import { createValidator } from './engine/runtime.js';
@@ -1060,13 +1060,17 @@ cat your-file.txt | node ${esc(stem)}-validator.js --start ${esc(startRule(this.
         return;
       }
       case 'svg': {
+        // in the colours chosen in Settings; a white background is left transparent, as before
         const names = new Set(g.rules.map((x) => x.name));
-        download(`${r.name}.svg`, standaloneSvg(r, { ruleNames: names, lexical: g.lexical.includes(r.name) }), 'image/svg+xml');
+        const { colors, background } = schemeLook(pageScheme());
+        const bg = /^#f{3}(f{3})?$/i.test(background) ? undefined : background;
+        download(`${r.name}.svg`, standaloneSvg(r, { ruleNames: names, lexical: g.lexical.includes(r.name) }, { colors, background: bg }), 'image/svg+xml');
         return;
       }
       case 'png': {
         const names = new Set(g.rules.map((x) => x.name));
-        svgToPng(standaloneSvg(r, { ruleNames: names, lexical: g.lexical.includes(r.name) }))
+        const { colors, background } = schemeLook(pageScheme());
+        svgToPng(standaloneSvg(r, { ruleNames: names, lexical: g.lexical.includes(r.name) }, { colors }), 2, background)
           .then((blob) => download(`${r.name}.png`, blob, 'image/png'))
           .catch((err) => toast(esc((err as Error).message)));
         return;
